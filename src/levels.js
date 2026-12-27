@@ -1,5 +1,4 @@
-import { SIZE, toAxial, toIndex } from './board.js';
-import { DIRECTIONS } from './hex.js';
+import { BOARDS } from './board.js';
 import { seeded } from './random.js';
 import { SOLUTIONS } from './solutions.js';
 
@@ -12,12 +11,7 @@ export const DIFFICULTIES = [
   { id: 'expert', name: 'Expert', hidden: 8 },
 ];
 
-export const LEVEL_COUNT = SOLUTIONS.length;
-
-export function neighbors(index) {
-  const [q, r] = toAxial(index);
-  return DIRECTIONS.map(([dq, dr]) => toIndex(q + dq, r + dr)).filter((i) => i >= 0);
-}
+export const LEVEL_COUNT = SOLUTIONS.rect.length;
 
 function decode(solution) {
   const pieces = [];
@@ -29,15 +23,15 @@ function decode(solution) {
 }
 
 // Les pièces retirées se touchent, pour laisser un seul grand trou à combler.
-function chooseHidden(pieces, count, random) {
-  const owner = new Array(SIZE);
+function chooseHidden(board, pieces, count, random) {
+  const owner = new Array(board.size);
   for (const p of pieces) for (const c of p.cells) owner[c] = p.piece;
   const hidden = new Set([Math.floor(random() * pieces.length)]);
   while (hidden.size < count) {
     const frontier = new Set();
     for (const id of hidden) {
       for (const cell of pieces[id].cells) {
-        for (const n of neighbors(cell)) if (!hidden.has(owner[n])) frontier.add(owner[n]);
+        for (const n of board.neighbors(cell)) if (!hidden.has(owner[n])) frontier.add(owner[n]);
       }
     }
     const list = [...frontier];
@@ -46,11 +40,12 @@ function chooseHidden(pieces, count, random) {
   return hidden;
 }
 
-export function getLevel(difficultyId, number) {
+export function getLevel(difficultyId, number, boardId = 'rect') {
   const rank = DIFFICULTIES.findIndex((d) => d.id === difficultyId);
-  if (rank < 0 || number < 1 || number > LEVEL_COUNT) throw new RangeError('Niveau inconnu');
-  const random = seeded(rank * 100000 + number);
-  const pieces = decode(SOLUTIONS[(number - 1 + rank * 37) % LEVEL_COUNT]);
-  const hidden = chooseHidden(pieces, DIFFICULTIES[rank].hidden, random);
-  return { difficulty: difficultyId, number, given: pieces.filter((p) => !hidden.has(p.piece)) };
+  const shape = BOARDS.findIndex((b) => b.id === boardId);
+  if (rank < 0 || shape < 0 || number < 1 || number > LEVEL_COUNT) throw new RangeError('Niveau inconnu');
+  const random = seeded(shape * 10000000 + rank * 100000 + number);
+  const pieces = decode(SOLUTIONS[boardId][(number - 1 + rank * 37) % LEVEL_COUNT]);
+  const hidden = chooseHidden(BOARDS[shape], pieces, DIFFICULTIES[rank].hidden, random);
+  return { board: boardId, difficulty: difficultyId, number, given: pieces.filter((p) => !hidden.has(p.piece)) };
 }

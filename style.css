@@ -70,11 +70,13 @@ nav button { min-width: 44px; min-height: 44px; }
   header { padding-top: 6px; }
   h1 { font-size: 1.15rem; }
   header select, header button { padding: 4px 8px; font-size: .9rem; }
+  header { justify-content: flex-start; gap: 6px; }
+  h1 { width: 100%; }
   header label { font-size: 0; }
   header select { font-size: 1rem; }
   #status { margin: 0 0 4px; }
   #timer { margin-top: 4px; }
-  #board { height: calc(100dvh - 350px); min-height: 340px; max-height: none; }
+  #board { height: calc(100dvh - 380px); min-height: 340px; max-height: none; }
   nav { flex-wrap: nowrap; gap: 4px; margin: 6px 0; }
   nav button { min-width: 40px; padding: 4px 6px; font-size: .9rem; }
   #flip span, #reset span { display: none; }

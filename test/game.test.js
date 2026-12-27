@@ -2,21 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PIECES } from '../src/pieces.js';
 import { orientations } from '../src/hex.js';
-import { PLACEMENTS } from '../src/board.js';
+import { BOARDS } from '../src/board.js';
 import { DIFFICULTIES, LEVEL_COUNT, getLevel } from '../src/levels.js';
 import { createGame } from '../src/game.js';
 import { SOLUTIONS } from '../src/solutions.js';
 
 const key = (cells) => [...cells].sort((a, b) => a - b).join(',');
-const valid = new Set(PLACEMENTS.map((p) => `${p.piece}:${key(p.cells)}`));
-
 test('chaque solution pré-calculée utilise des pièces conformes', () => {
-  assert.equal(new Set(SOLUTIONS).size, LEVEL_COUNT);
-  for (let n = 1; n <= LEVEL_COUNT; n++) {
-    for (const p of getLevel('debutant', n).given) assert.ok(valid.has(`${p.piece}:${key(p.cells)}`));
-    for (let i = 0; i < PIECES.length; i++) {
-      const count = [...SOLUTIONS[n - 1]].filter((c) => parseInt(c, 36) === i).length;
-      assert.equal(count, PIECES[i].cells.length);
+  for (const board of BOARDS) {
+    const valid = new Set(board.placements.map((p) => `${p.piece}:${key(p.cells)}`));
+    assert.equal(new Set(SOLUTIONS[board.id]).size, LEVEL_COUNT, board.name);
+    for (const solution of SOLUTIONS[board.id]) {
+      const pieces = PIECES.map(() => []);
+      [...solution].forEach((char, cell) => pieces[parseInt(char, 36)].push(cell));
+      pieces.forEach((cells, piece) => assert.ok(valid.has(`${piece}:${key(cells)}`)));
     }
   }
   assert.ok(PIECES.every((p) => orientations(p.cells).length <= 12));

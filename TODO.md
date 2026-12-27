@@ -14,7 +14,7 @@
 - [x] 3. Hors ligne et installation sur l'écran d'accueil (PWA)
 - [x] 4. Chronomètre, meilleurs temps, indices comptés
 - [x] 5. Défi du jour avec résultat à partager
-- [ ] 6. Autres plateaux (losange, triangle, anneau)
+- [x] 6. Autres plateaux (losange, triangle, anneau)
 
 ## Idées
 - [ ] Solveur dans un Web Worker (un indice sur une position impossible peut figer brièvement la page)

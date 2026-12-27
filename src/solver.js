@@ -1,14 +1,24 @@
-import { PLACEMENTS, SIZE } from './board.js';
+import { BOARDS } from './board.js';
 
-const BY_CELL = Array.from({ length: SIZE }, () => []);
-for (const p of PLACEMENTS) for (const c of p.cells) BY_CELL[c].push(p);
+const cache = new WeakMap();
+
+function byCell(board) {
+  if (!cache.has(board)) {
+    const lists = Array.from({ length: board.size }, () => []);
+    for (const p of board.placements) for (const c of p.cells) lists[c].push(p);
+    cache.set(board, lists);
+  }
+  return cache.get(board);
+}
 
 /**
  * Complète un plateau partiel.
  * @returns {{status: 'solved'|'unsolvable'|'limit', placements: {piece:number, cells:number[]}[]}}
  */
-export function solve(fixed = [], { random = null, nodeLimit = Infinity } = {}) {
-  const filled = new Array(SIZE).fill(false);
+export function solve(fixed = [], { board = BOARDS[0], random = null, nodeLimit = Infinity } = {}) {
+  const size = board.size;
+  const placementsByCell = byCell(board);
+  const filled = new Array(size).fill(false);
   const used = new Set();
   for (const { piece, cells } of fixed) {
     used.add(piece);
@@ -20,10 +30,10 @@ export function solve(fixed = [], { random = null, nodeLimit = Infinity } = {}) 
   // Heuristique : traiter la case vide qui a le moins de possibilités.
   const fewestOptions = () => {
     let best = null;
-    for (let cell = 0; cell < SIZE; cell++) {
+    for (let cell = 0; cell < size; cell++) {
       if (filled[cell]) continue;
       const options = [];
-      for (const p of BY_CELL[cell]) {
+      for (const p of placementsByCell[cell]) {
         if (!used.has(p.piece) && p.cells.every((c) => !filled[c])) options.push(p);
         if (best && options.length >= best.length) break;
       }

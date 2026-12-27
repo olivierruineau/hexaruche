@@ -1,3 +1,4 @@
+import { BOARDS, getBoard } from './board.js';
 import { DIFFICULTIES, LEVEL_COUNT } from './levels.js';
 import { formatHints, formatTime } from './clock.js';
 import { seeded } from './random.js';
@@ -17,10 +18,12 @@ export function dailyChallenge(date) {
   const id = dayId(date);
   const random = seeded(Number(id.replaceAll('-', '')));
   const difficulty = BY_WEEKDAY[date.getDay()];
-  return { id, difficulty, number: 1 + Math.floor(random() * LEVEL_COUNT) };
+  const number = 1 + Math.floor(random() * LEVEL_COUNT);
+  const board = BOARDS[Math.floor(random() * BOARDS.length)].id;
+  return { id, board, difficulty, number };
 }
 
-export function shareText({ id, difficulty }, { time, hints }, url) {
+export function shareText({ id, board, difficulty }, { time, hints }, url) {
   const { name } = DIFFICULTIES.find((d) => d.id === difficulty);
-  return `Hexaruche, défi du ${frenchDay(id)} (${name})\n⏱ ${formatTime(time)}, ${formatHints(hints)}\n${url}`;
+  return `Hexaruche, défi du ${frenchDay(id)} (${getBoard(board).name}, ${name})\n⏱ ${formatTime(time)}, ${formatHints(hints)}\n${url}`;
 }

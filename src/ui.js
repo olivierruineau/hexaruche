@@ -1,10 +1,10 @@
-import { HEIGHT, SIZE, WIDTH, cellsAt, toAxial } from './board.js';
+import { BOARDS, getBoard } from './board.js';
 import { createClock, formatHints, formatTime, isBetter } from './clock.js';
 import { dailyChallenge, frenchDay, shareText } from './daily.js';
 import { createGame } from './game.js';
 import { centerCell, transform } from './hex.js';
 import { createHistory } from './history.js';
-import { DIFFICULTIES, LEVEL_COUNT, getLevel, neighbors } from './levels.js';
+import { DIFFICULTIES, LEVEL_COUNT, getLevel } from './levels.js';
 import { PIECES } from './pieces.js';
 import { load, store } from './storage.js';
 
@@ -14,13 +14,14 @@ const DRAG_THRESHOLD = 10;
 const TOUCH_LIFT = 70; // la pièce glissée au doigt reste visible au-dessus
 
 const $ = (id) => document.getElementById(id);
-const board = $('board');
+const boardSvg = $('board');
 const tray = $('tray');
 const floating = $('floating');
 // Sur écran étroit, le plateau est affiché debout (tourné d'un quart de tour).
 const narrow = window.matchMedia('(max-width: 600px)');
-const turn = ([x, y]) => (narrow.matches ? [-y, x] : [x, y]);
-const turned = () => (narrow.matches ? 'rotate(90)' : '');
+let upright = false; // quart de tour appliqué au plateau et aux pièces
+const turn = ([x, y]) => (upright ? [-y, x] : [x, y]);
+const turned = () => (upright ? 'rotate(90)' : '');
 
 const center = ([q, r]) => [STEP_X * (q + r / 2), 1.5 * RADIUS * r];
 const corner = (i) => {
@@ -51,6 +52,8 @@ const numbers = saved.numbers ?? {};
 const games = saved.games ?? {}; // parties en cours
 const best = saved.best ?? {};
 let daily = null; // défi du jour en cours, sinon niveau choisi
+let boardId = getBoard(saved.board) ? saved.board : BOARDS[0].id;
+let board; // forme du plateau affiché
 let clock;
 let hints;
 let result; // bilan affiché après la victoire
@@ -60,11 +63,13 @@ let selected = null; // { piece, rotation, flipped, grab }
 let hovered = null;
 let message = '';
 
-const currentNumber = () => Math.min(Math.max(numbers[difficulty] | 0, 1), LEVEL_COUNT);
-const levelKey = () => (daily ? `jour:${daily.id}` : `${difficulty}:${currentNumber()}`);
+// Le rectangle garde ses clés d'origine pour conserver la progression.
+const prefix = () => (boardId === 'rect' ? difficulty : `${boardId}/${difficulty}`);
+const currentNumber = () => Math.min(Math.max(numbers[prefix()] | 0, 1), LEVEL_COUNT);
+const levelKey = () => (daily ? `jour:${daily.id}` : `${prefix()}:${currentNumber()}`);
 
 function save() {
-  store({ difficulty, numbers, solved: [...solved], games, best });
+  store({ board: boardId, difficulty, numbers, solved: [...solved], games, best });
 }
 
 function keepGame() {
@@ -107,7 +112,11 @@ function start() {
   for (const key of Object.keys(games)) {
     if (key.startsWith('jour:') && key !== `jour:${dailyChallenge(new Date()).id}` && key !== levelKey()) delete games[key];
   }
-  game = createGame(daily ? getLevel(daily.difficulty, daily.number) : getLevel(difficulty, currentNumber()));
+  const level = daily
+    ? getLevel(daily.difficulty, daily.number, daily.board)
+    : getLevel(difficulty, currentNumber(), boardId);
+  board = getBoard(level.board);
+  game = createGame(level);
   game.restore(games[levelKey()]?.grid);
   history = createHistory(game.serialize());
   clock = createClock(games[levelKey()]?.elapsed);
@@ -144,7 +153,7 @@ const flipSelected = () => reorient((s) => {
   s.rotation = (6 - s.rotation) % 6;
 });
 
-const targetCells = (index) => cellsAt(shapeOf(selected), selected.grab, index);
+const targetCells = (index) => board.cellsAt(shapeOf(selected), selected.grab, index);
 
 function cellUnder(x, y) {
   const element = document.elementFromPoint(x, y);
@@ -152,15 +161,15 @@ function cellUnder(x, y) {
 }
 
 function drawOutlines(layer) {
-  for (let i = 0; i < SIZE; i++) {
+  for (let i = 0; i < board.size; i++) {
     if (game.owner[i] === null) continue;
-    const [q, r] = toAxial(i);
+    const [q, r] = board.toAxial(i);
     const [x, y] = center([q, r]);
-    const around = new Set(neighbors(i).filter((n) => game.owner[n] === game.owner[i]));
+    const around = new Set(board.neighbors(i).filter((n) => game.owner[n] === game.owner[i]));
     // Coins i et i+1 bordent le côté d'angle 60 * i.
     [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]].forEach(([dq, dr], side) => {
       const same = [...around].some((n) => {
-        const [nq, nr] = toAxial(n);
+        const [nq, nr] = board.toAxial(n);
         return nq === q + dq && nr === r + dr;
       });
       if (same) return;
@@ -172,34 +181,39 @@ function drawOutlines(layer) {
 }
 
 function drawGhost() {
-  board.querySelectorAll('.ghost').forEach((n) => n.remove());
+  boardSvg.querySelectorAll('.ghost').forEach((n) => n.remove());
   if (!selected || hovered === null) return;
   const cells = targetCells(hovered);
   const valid = game.canPlace(selected.piece, cells);
-  const [q, r] = toAxial(hovered);
+  const [q, r] = board.toAxial(hovered);
   const [gq, gr] = selected.grab;
   for (const [dq, dr] of shapeOf(selected)) {
-    hexagon([q + dq - gq, r + dr - gr], valid ? 'ghost' : 'ghost invalid', board.firstChild, PIECES[selected.piece].color);
+    hexagon([q + dq - gq, r + dr - gr], valid ? 'ghost' : 'ghost invalid', boardSvg.firstChild, PIECES[selected.piece].color);
   }
 }
 
 function renderBoard() {
-  board.replaceChildren();
-  const x = -STEP_X / 2 - 4;
-  const y = -RADIUS - 4;
-  const width = STEP_X * (WIDTH + 0.5) + 8;
-  const height = 1.5 * RADIUS * (HEIGHT - 1) + 2 * RADIUS + 8;
-  const box = narrow.matches ? [-(y + height), x, height, width] : [x, y, width, height];
-  board.setAttribute('viewBox', box.join(' '));
-  const layer = svg('g', { transform: turned() }, board);
-  for (let i = 0; i < SIZE; i++) {
+  boardSvg.replaceChildren();
+  const centers = Array.from({ length: board.size }, (_, i) => center(board.toAxial(i)));
+  const xs = centers.map((c) => c[0]);
+  const ys = centers.map((c) => c[1]);
+  const x = Math.min(...xs) - STEP_X / 2 - 4;
+  const y = Math.min(...ys) - RADIUS - 4;
+  const width = Math.max(...xs) - Math.min(...xs) + STEP_X + 8;
+  const height = Math.max(...ys) - Math.min(...ys) + 2 * RADIUS + 8;
+  // Sur écran étroit, seuls les plateaux plus larges que hauts sont tournés.
+  upright = narrow.matches && width > height * 1.3;
+  const box = upright ? [-(y + height), x, height, width] : [x, y, width, height];
+  boardSvg.setAttribute('viewBox', box.join(' '));
+  const layer = svg('g', { transform: turned() }, boardSvg);
+  for (let i = 0; i < board.size; i++) {
     const piece = game.owner[i];
     const classes = ['cell'];
     if (piece !== null) classes.push('filled');
     if (game.locked.has(piece)) classes.push('locked');
-    const cell = hexagon(toAxial(i), classes.join(' '), layer, PIECES[piece]?.color);
+    const cell = hexagon(board.toAxial(i), classes.join(' '), layer, PIECES[piece]?.color);
     cell.dataset.index = i;
-    cell.style.setProperty('--delay', `${((i % WIDTH) + Math.floor(i / WIDTH)) * 45}ms`);
+    cell.style.setProperty('--delay', `${Math.round((center(board.toAxial(i))[0] - x) * 1.2)}ms`);
   }
   drawOutlines(layer);
   drawGhost();
@@ -242,7 +256,7 @@ function drawFloating(x, y) {
   if (!selected || !drag?.moved || hovered !== null) return;
   const shape = shapeOf(selected);
   const { left, top, width, height } = bounds(shape);
-  const scale = board.getScreenCTM().a;
+  const scale = boardSvg.getScreenCTM().a;
   const [gx, gy] = turn(center(selected.grab));
   const node = pieceSvg(shape, PIECES[selected.piece].color, [left, top, width, height]);
   node.setAttribute('width', width * scale);
@@ -259,6 +273,7 @@ function render() {
   const won = game.isComplete();
   const tick = solved.has(levelKey()) ? '✓ ' : '';
   $('difficulty').value = daily?.difficulty ?? difficulty;
+  $('shape').value = board.id;
   $('level-label').textContent = tick + (daily ? `Défi du ${frenchDay(daily.id)}` : `Niveau ${number}`);
   $('level-label').disabled = Boolean(daily);
   $('previous').hidden = $('next').hidden = Boolean(daily);
@@ -274,7 +289,7 @@ function render() {
   $('share').hidden = !shareable;
   $('next-level').hidden = !won || Boolean(daily) || number === LEVEL_COUNT;
   $('victory').hidden = $('share').hidden && $('next-level').hidden;
-  board.classList.toggle('won', won);
+  boardSvg.classList.toggle('won', won);
   $('status').className = won ? 'won' : '';
   const record = best[levelKey()];
   let text = message;
@@ -330,10 +345,10 @@ function pickUp(piece, index) {
   for (const flipped of [false, true]) {
     for (let rotation = 0; rotation < 6; rotation++) {
       const shape = transform(PIECES[piece].cells, rotation, flipped);
-      const fit = cellsAt(shape, shape[0], cells[0]);
+      const fit = board.cellsAt(shape, shape[0], cells[0]);
       if (!fit || !fit.every((c) => cells.includes(c))) continue;
-      const [q0, r0] = toAxial(cells[0]);
-      const [q, r] = toAxial(index);
+      const [q0, r0] = board.toAxial(cells[0]);
+      const [q, r] = board.toAxial(index);
       select(piece, rotation, flipped, [q - q0 + shape[0][0], r - r0 + shape[0][1]]);
       return true;
     }
@@ -341,7 +356,7 @@ function pickUp(piece, index) {
   return false;
 }
 
-board.addEventListener('pointerdown', (event) => {
+boardSvg.addEventListener('pointerdown', (event) => {
   if (event.button !== 0) return;
   const index = cellUnder(event.clientX, event.clientY);
   if (index === null) return;
@@ -389,7 +404,7 @@ window.addEventListener('contextmenu', (event) => {
   if (event.pointerType !== 'touch') rotateSelected();
 });
 
-board.addEventListener('wheel', (event) => {
+boardSvg.addEventListener('wheel', (event) => {
   if (!selected) return;
   event.preventDefault();
   rotateSelected(Math.sign(event.deltaY));
@@ -432,10 +447,11 @@ PIECES.forEach(({ name }, piece) => {
 });
 
 for (const { id, name } of DIFFICULTIES) $('difficulty').add(new Option(name, id));
+for (const { id, name } of BOARDS) $('shape').add(new Option(name, id));
 
 const go = (step) => {
   leave();
-  numbers[difficulty] = currentNumber() + step;
+  numbers[prefix()] = currentNumber() + step;
   start();
 };
 
@@ -443,7 +459,7 @@ function showLevels() {
   const { name } = DIFFICULTIES.find((d) => d.id === difficulty);
   const buttons = Array.from({ length: LEVEL_COUNT }, (_, i) => {
     const number = i + 1;
-    const key = `${difficulty}:${number}`;
+    const key = `${prefix()}:${number}`;
     const button = document.createElement('button');
     button.textContent = number;
     if (best[key]) button.title = `${formatTime(best[key].time)}, ${formatHints(best[key].hints)}`;
@@ -451,14 +467,14 @@ function showLevels() {
     if (number === currentNumber()) button.setAttribute('aria-current', 'true');
     button.addEventListener('click', () => {
       leave();
-      numbers[difficulty] = number;
+      numbers[prefix()] = number;
       $('levels').close();
       start();
     });
     return button;
   });
   const done = buttons.filter((b) => b.classList.contains('done')).length;
-  $('levels-title').textContent = `${name} : ${done} / ${LEVEL_COUNT}`;
+  $('levels-title').textContent = `${board.name}, ${name} : ${done} / ${LEVEL_COUNT}`;
   $('level-grid').replaceChildren(...buttons);
   $('levels').showModal();
   $('level-grid').querySelector('[aria-current]').scrollIntoView({ block: 'center' });
@@ -468,6 +484,7 @@ $('level-label').addEventListener('click', showLevels);
 $('close-levels').addEventListener('click', () => $('levels').close());
 $('next-level').addEventListener('click', () => go(1));
 $('difficulty').addEventListener('change', (event) => { leave(); daily = null; difficulty = event.target.value; start(); });
+$('shape').addEventListener('change', (event) => { leave(); daily = null; boardId = event.target.value; start(); });
 $('daily').addEventListener('click', () => {
   leave();
   daily = daily ? null : dailyChallenge(new Date());

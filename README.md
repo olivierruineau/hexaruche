@@ -1,6 +1,6 @@
 # Hexaruche
 
-Puzzle logique : remplir une grille hexagonale de 60 cases avec 12 pièces colorées,
+Puzzle logique : remplir un plateau hexagonal de 60 cases (rectangle, losange, triangle ou anneau) avec 12 pièces colorées,
 à partir d'un modèle plus ou moins rempli.
 
 ## Lancer
@@ -28,6 +28,6 @@ Miroir : `F`. Désélectionner : `Échap`.
 | `src/solver.js` | complétion d'un plateau (indices, génération) |
 | `src/levels.js`, `src/game.js` | niveaux et règles |
 | `src/ui.js` | rendu SVG et interactions |
-| `tools/generate.js` | régénère `src/solutions.js` (`npm run generate`, environ 1 min 30) |
+| `tools/generate.js` | régénère `src/solutions.js` (`npm run generate`, plusieurs minutes) |
 
 Après un changement de pièces ou de plateau, régénérer les solutions.

@@ -1,5 +1,5 @@
 // Réseau d'abord pour rester à jour, cache en secours hors ligne.
-const CACHE = 'hexaruche-v1';
+const CACHE = 'hexaruche-v2';
 const FILES = [
   './',
   'index.html',
