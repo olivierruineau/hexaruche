@@ -48,7 +48,8 @@ function hexagon(position, className, parent, color) {
 
 const saved = load();
 const solved = new Set(saved.solved ?? []);
-let difficulty = DIFFICULTIES.some((d) => d.id === saved.difficulty) ? saved.difficulty : DIFFICULTIES[0].id;
+let difficulty = DIFFICULTIES.find((d) => d.id === saved.difficulty || d.id === `${saved.difficulty}-unique`)?.id
+  ?? DIFFICULTIES[0].id;
 const numbers = saved.numbers ?? {};
 const games = saved.games ?? {}; // parties en cours
 const best = saved.best ?? {};
@@ -104,7 +105,9 @@ function travel(direction) {
 
 function renderTimer() {
   const time = result?.time ?? clock.elapsed();
-  $('timer').textContent = `⏱ ${formatTime(time)}${hints ? ` · ${formatHints(hints)}` : ''}`;
+  const { unique } = DIFFICULTIES.find((d) => d.id === game.level.difficulty);
+  $('timer').textContent = [`⏱ ${formatTime(time)}`, hints && formatHints(hints), unique && 'solution unique']
+    .filter(Boolean).join(' · ');
 }
 
 function leave() {

@@ -11,26 +11,26 @@ function byCell(board) {
   return cache.get(board);
 }
 
-/**
- * Complète un plateau partiel.
- * @returns {{status: 'solved'|'unsolvable'|'limit', placements: {piece:number, cells:number[]}[]}}
- */
-export function solve(fixed = [], { board = BOARDS[0], random = null, nodeLimit = Infinity } = {}) {
-  const size = board.size;
+// Plateau en cours de remplissage.
+function explore(fixed, board) {
   const placementsByCell = byCell(board);
-  const filled = new Array(size).fill(false);
+  const filled = new Array(board.size).fill(false);
   const used = new Set();
-  for (const { piece, cells } of fixed) {
-    used.add(piece);
-    for (const c of cells) filled[c] = true;
-  }
-  const placements = [...fixed];
-  let nodes = 0;
 
-  // Heuristique : traiter la case vide qui a le moins de possibilités.
+  const put = (p) => {
+    used.add(p.piece);
+    for (const c of p.cells) filled[c] = true;
+  };
+  const take = (p) => {
+    used.delete(p.piece);
+    for (const c of p.cells) filled[c] = false;
+  };
+  fixed.forEach(put);
+
+  // Heuristique : traiter la case vide qui a le moins de possibilités. null si tout est rempli.
   const fewestOptions = () => {
     let best = null;
-    for (let cell = 0; cell < size; cell++) {
+    for (let cell = 0; cell < board.size; cell++) {
       if (filled[cell]) continue;
       const options = [];
       for (const p of placementsByCell[cell]) {
@@ -43,6 +43,18 @@ export function solve(fixed = [], { board = BOARDS[0], random = null, nodeLimit 
     return best;
   };
 
+  return { put, take, fewestOptions };
+}
+
+/**
+ * Complète un plateau partiel.
+ * @returns {{status: 'solved'|'unsolvable'|'limit', placements: {piece:number, cells:number[]}[]}}
+ */
+export function solve(fixed = [], { board = BOARDS[0], random = null, nodeLimit = Infinity } = {}) {
+  const { put, take, fewestOptions } = explore(fixed, board);
+  const placements = [...fixed];
+  let nodes = 0;
+
   const search = () => {
     const options = fewestOptions();
     if (options === null) return 'solved';
@@ -54,18 +66,39 @@ export function solve(fixed = [], { board = BOARDS[0], random = null, nodeLimit 
       }
     }
     for (const p of options) {
-      used.add(p.piece);
-      for (const c of p.cells) filled[c] = true;
+      put(p);
       placements.push(p);
       const status = search();
       if (status !== 'unsolvable') return status;
       placements.pop();
-      for (const c of p.cells) filled[c] = false;
-      used.delete(p.piece);
+      take(p);
     }
     return 'unsolvable';
   };
 
   const status = search();
   return { status, placements: status === 'solved' ? placements : [] };
+}
+
+// Nombre de façons de terminer, en s'arrêtant à `limit`.
+export function countSolutions(fixed, { board = BOARDS[0], limit = 2 } = {}) {
+  const { put, take, fewestOptions } = explore(fixed, board);
+  let count = 0;
+
+  const search = () => {
+    const options = fewestOptions();
+    if (options === null) {
+      count++;
+      return;
+    }
+    for (const p of options) {
+      put(p);
+      search();
+      take(p);
+      if (count >= limit) return;
+    }
+  };
+
+  search();
+  return count;
 }

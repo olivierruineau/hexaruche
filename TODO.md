@@ -19,4 +19,4 @@
 
 ## Idées
 - [ ] Solveur dans un Web Worker (un indice sur une position impossible peut figer brièvement la page)
-- [ ] Niveaux à solution unique pour les difficultés élevées
+- [x] Niveaux à solution unique pour les difficultés élevées

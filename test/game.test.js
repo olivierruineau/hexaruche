@@ -6,6 +6,7 @@ import { BOARDS } from '../src/board.js';
 import { DIFFICULTIES, LEVEL_COUNT, getLevel } from '../src/levels.js';
 import { createGame } from '../src/game.js';
 import { SOLUTIONS } from '../src/solutions.js';
+import { countSolutions } from '../src/solver.js';
 
 const key = (cells) => [...cells].sort((a, b) => a - b).join(',');
 test('chaque solution pré-calculée utilise des pièces conformes', () => {
@@ -19,6 +20,19 @@ test('chaque solution pré-calculée utilise des pièces conformes', () => {
     }
   }
   assert.ok(PIECES.every((p) => orientations(p.cells).length <= 12));
+});
+
+test('difficile et expert n’ont qu’une solution, sur chaque plateau', () => {
+  for (const board of BOARDS) {
+    for (const d of DIFFICULTIES.filter((x) => x.unique)) {
+      for (const number of [1, 2, 3]) {
+        const { given } = getLevel(d.id, number, board.id);
+        assert.equal(countSolutions(given, { board }), 1, `${board.id} ${d.id} ${number}`);
+        assert.equal(given.length, PIECES.length - d.hidden);
+      }
+    }
+  }
+  assert.equal(countSolutions([], { limit: 3 }), 3);
 });
 
 test('la difficulté fixe le nombre de pièces à placer, de façon reproductible', () => {

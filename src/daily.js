@@ -4,7 +4,7 @@ import { formatHints, formatTime } from './clock.js';
 import { seeded } from './random.js';
 
 // Difficulté croissante au fil de la semaine (dimanche = 0).
-const BY_WEEKDAY = ['expert', 'debutant', 'facile', 'moyen', 'moyen', 'difficile', 'expert'];
+const BY_WEEKDAY = ['expert-unique', 'debutant', 'facile', 'moyen', 'moyen', 'difficile-unique', 'expert-unique'];
 
 export function dayId(date) {
   const pad = (n) => String(n).padStart(2, '0');

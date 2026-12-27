@@ -1,5 +1,6 @@
 import { BOARDS } from './board.js';
 import { seeded } from './random.js';
+import { countSolutions } from './solver.js';
 import { SOLUTIONS } from './solutions.js';
 
 // `hidden` : nombre de pièces à placer par le joueur.
@@ -7,8 +8,9 @@ export const DIFFICULTIES = [
   { id: 'debutant', name: 'Débutant', hidden: 3 },
   { id: 'facile', name: 'Facile', hidden: 4 },
   { id: 'moyen', name: 'Moyen', hidden: 5 },
-  { id: 'difficile', name: 'Difficile', hidden: 6 },
-  { id: 'expert', name: 'Expert', hidden: 8 },
+  // Identifiants distincts : la progression des anciens niveaux ne vaut pas pour ceux-ci.
+  { id: 'difficile-unique', name: 'Difficile', hidden: 6, unique: true },
+  { id: 'expert-unique', name: 'Expert', hidden: 8, unique: true },
 ];
 
 export const LEVEL_COUNT = SOLUTIONS.rect.length;
@@ -46,6 +48,12 @@ export function getLevel(difficultyId, number, boardId = 'rect') {
   if (rank < 0 || shape < 0 || number < 1 || number > LEVEL_COUNT) throw new RangeError('Niveau inconnu');
   const random = seeded(shape * 10000000 + rank * 100000 + number);
   const pieces = decode(SOLUTIONS[boardId][(number - 1 + rank * 37) % LEVEL_COUNT]);
-  const hidden = chooseHidden(BOARDS[shape], pieces, DIFFICULTIES[rank].hidden, random);
-  return { board: boardId, difficulty: difficultyId, number, given: pieces.filter((p) => !hidden.has(p.piece)) };
+  const { hidden: count, unique } = DIFFICULTIES[rank];
+  // Environ un tirage sur deux n'admet qu'une solution : on retire d'autres pièces sinon.
+  let given;
+  do {
+    const hidden = chooseHidden(BOARDS[shape], pieces, count, random);
+    given = pieces.filter((p) => !hidden.has(p.piece));
+  } while (unique && countSolutions(given, { board: BOARDS[shape] }) !== 1);
+  return { board: boardId, difficulty: difficultyId, number, given };
 }
