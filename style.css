@@ -68,7 +68,8 @@ nav button { min-width: 44px; min-height: 44px; }
 
 @media (max-width: 600px) {
   header { padding-top: 6px; }
-  h1 { font-size: 1.3rem; }
+  h1 { font-size: 1.15rem; }
+  header select, header button { padding: 4px 8px; font-size: .9rem; }
   header label { font-size: 0; }
   header select { font-size: 1rem; }
   #status { margin: 0 0 4px; }

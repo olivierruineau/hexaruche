@@ -1,5 +1,6 @@
 import { HEIGHT, SIZE, WIDTH, cellsAt, toAxial } from './board.js';
 import { createClock, formatHints, formatTime, isBetter } from './clock.js';
+import { dailyChallenge, frenchDay, shareText } from './daily.js';
 import { createGame } from './game.js';
 import { centerCell, transform } from './hex.js';
 import { createHistory } from './history.js';
@@ -49,6 +50,7 @@ let difficulty = DIFFICULTIES.some((d) => d.id === saved.difficulty) ? saved.dif
 const numbers = saved.numbers ?? {};
 const games = saved.games ?? {}; // parties en cours
 const best = saved.best ?? {};
+let daily = null; // défi du jour en cours, sinon niveau choisi
 let clock;
 let hints;
 let result; // bilan affiché après la victoire
@@ -59,7 +61,7 @@ let hovered = null;
 let message = '';
 
 const currentNumber = () => Math.min(Math.max(numbers[difficulty] | 0, 1), LEVEL_COUNT);
-const levelKey = () => `${difficulty}:${currentNumber()}`;
+const levelKey = () => (daily ? `jour:${daily.id}` : `${difficulty}:${currentNumber()}`);
 
 function save() {
   store({ difficulty, numbers, solved: [...solved], games, best });
@@ -101,7 +103,11 @@ function leave() {
 }
 
 function start() {
-  game = createGame(getLevel(difficulty, currentNumber()));
+  // Les défis inachevés des jours passés ne sont plus accessibles.
+  for (const key of Object.keys(games)) {
+    if (key.startsWith('jour:') && key !== `jour:${dailyChallenge(new Date()).id}` && key !== levelKey()) delete games[key];
+  }
+  game = createGame(daily ? getLevel(daily.difficulty, daily.number) : getLevel(difficulty, currentNumber()));
   game.restore(games[levelKey()]?.grid);
   history = createHistory(game.serialize());
   clock = createClock(games[levelKey()]?.elapsed);
@@ -251,16 +257,23 @@ function render() {
   renderTray();
   const number = currentNumber();
   const won = game.isComplete();
-  $('difficulty').value = difficulty;
-  $('level-label').textContent = `${solved.has(levelKey()) ? '✓ ' : ''}Niveau ${number}`;
+  const tick = solved.has(levelKey()) ? '✓ ' : '';
+  $('difficulty').value = daily?.difficulty ?? difficulty;
+  $('level-label').textContent = tick + (daily ? `Défi du ${frenchDay(daily.id)}` : `Niveau ${number}`);
+  $('level-label').disabled = Boolean(daily);
+  $('previous').hidden = $('next').hidden = Boolean(daily);
   $('previous').disabled = number === 1;
   $('next').disabled = number === LEVEL_COUNT;
+  $('daily').textContent = daily ? 'Niveaux' : 'Défi du jour';
   $('rotate').disabled = $('rotate-back').disabled = $('flip').disabled = !selected;
   $('hint').disabled = won;
   $('undo').disabled = won || !history.canUndo();
   $('redo').disabled = won || !history.canRedo();
-  $('victory').hidden = !won;
-  $('next-level').hidden = number === LEVEL_COUNT;
+  // Un défi déjà réussi reste partageable.
+  const shareable = Boolean(daily && (won || best[levelKey()]));
+  $('share').hidden = !shareable;
+  $('next-level').hidden = !won || Boolean(daily) || number === LEVEL_COUNT;
+  $('victory').hidden = $('share').hidden && $('next-level').hidden;
   board.classList.toggle('won', won);
   $('status').className = won ? 'won' : '';
   const record = best[levelKey()];
@@ -454,7 +467,24 @@ function showLevels() {
 $('level-label').addEventListener('click', showLevels);
 $('close-levels').addEventListener('click', () => $('levels').close());
 $('next-level').addEventListener('click', () => go(1));
-$('difficulty').addEventListener('change', (event) => { leave(); difficulty = event.target.value; start(); });
+$('difficulty').addEventListener('change', (event) => { leave(); daily = null; difficulty = event.target.value; start(); });
+$('daily').addEventListener('click', () => {
+  leave();
+  daily = daily ? null : dailyChallenge(new Date());
+  start();
+});
+$('share').addEventListener('click', async () => {
+  const text = shareText(daily, result ?? best[levelKey()], location.origin + location.pathname);
+  try {
+    if (navigator.share) await navigator.share({ text });
+    else {
+      await navigator.clipboard.writeText(text);
+      $('status').textContent = 'Résultat copié dans le presse-papiers.';
+    }
+  } catch (error) {
+    if (error.name !== 'AbortError') $('status').textContent = text;
+  }
+});
 $('previous').addEventListener('click', () => go(-1));
 $('next').addEventListener('click', () => go(1));
 $('rotate').addEventListener('click', () => rotateSelected());
