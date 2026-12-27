@@ -12,7 +12,7 @@
 - [x] 1. Annuler / rétablir, partie en cours conservée au rechargement
 - [x] 2. Victoire animée, bouton « Niveau suivant », grille des niveaux
 - [x] 3. Hors ligne et installation sur l'écran d'accueil (PWA)
-- [ ] 4. Chronomètre, meilleurs temps, indices comptés
+- [x] 4. Chronomètre, meilleurs temps, indices comptés
 - [ ] 5. Défi du jour avec résultat à partager
 - [ ] 6. Autres plateaux (losange, triangle, anneau)
 

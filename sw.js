@@ -9,6 +9,7 @@ const FILES = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'src/board.js',
+  'src/clock.js',
   'src/game.js',
   'src/hex.js',
   'src/history.js',

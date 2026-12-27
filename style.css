@@ -36,7 +36,8 @@ button:disabled { opacity: .35; cursor: default; }
 .stepper { display: flex; align-items: center; gap: 8px; }
 #level-label { min-width: 9ch; text-align: center; }
 
-#status { min-height: 1.4em; margin: 10px 0; text-align: center; }
+#status { min-height: 1.4em; margin: 4px 0 10px; text-align: center; }
+#timer { margin: 8px 0 0; text-align: center; color: #9aa0ad; font-variant-numeric: tabular-nums; }
 #status.won { color: #6fe38a; font-weight: bold; }
 
 #board { display: block; width: 100%; max-height: 60vh; -webkit-touch-callout: none; touch-action: none; cursor: pointer; }
@@ -70,8 +71,9 @@ nav button { min-width: 44px; min-height: 44px; }
   h1 { font-size: 1.3rem; }
   header label { font-size: 0; }
   header select { font-size: 1rem; }
-  #status { margin: 4px 0; }
-  #board { height: calc(100dvh - 325px); min-height: 340px; max-height: none; }
+  #status { margin: 0 0 4px; }
+  #timer { margin-top: 4px; }
+  #board { height: calc(100dvh - 350px); min-height: 340px; max-height: none; }
   nav { flex-wrap: nowrap; gap: 4px; margin: 6px 0; }
   nav button { min-width: 40px; padding: 4px 6px; font-size: .9rem; }
   #flip span, #reset span { display: none; }

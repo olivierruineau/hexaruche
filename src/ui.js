@@ -1,4 +1,5 @@
 import { HEIGHT, SIZE, WIDTH, cellsAt, toAxial } from './board.js';
+import { createClock, formatHints, formatTime, isBetter } from './clock.js';
 import { createGame } from './game.js';
 import { centerCell, transform } from './hex.js';
 import { createHistory } from './history.js';
@@ -47,6 +48,10 @@ const solved = new Set(saved.solved ?? []);
 let difficulty = DIFFICULTIES.some((d) => d.id === saved.difficulty) ? saved.difficulty : DIFFICULTIES[0].id;
 const numbers = saved.numbers ?? {};
 const games = saved.games ?? {}; // parties en cours
+const best = saved.best ?? {};
+let clock;
+let hints;
+let result; // bilan affiché après la victoire
 let history;
 let game;
 let selected = null; // { piece, rotation, flipped, grab }
@@ -57,17 +62,22 @@ const currentNumber = () => Math.min(Math.max(numbers[difficulty] | 0, 1), LEVEL
 const levelKey = () => `${difficulty}:${currentNumber()}`;
 
 function save() {
-  store({ difficulty, numbers, solved: [...solved], games });
+  store({ difficulty, numbers, solved: [...solved], games, best });
+}
+
+function keepGame() {
+  const key = levelKey();
+  const elapsed = clock.elapsed();
+  // Une position intacte, sans temps ni indice, n'est pas une partie en cours.
+  if (game.isComplete() || (game.isPristine() && !elapsed && !hints)) delete games[key];
+  else games[key] = { grid: game.serialize(), elapsed, hints };
+  save();
 }
 
 // Appelée après chaque geste : historique et partie en cours.
 function commit() {
-  const grid = game.serialize();
-  history.record(grid);
-  // Une position intacte n'est pas une partie en cours.
-  if (game.isComplete() || game.isPristine()) delete games[levelKey()];
-  else games[levelKey()] = { grid };
-  save();
+  history.record(game.serialize());
+  keepGame();
 }
 
 function travel(direction) {
@@ -76,16 +86,27 @@ function travel(direction) {
   selected = null;
   message = '';
   game.restore(history[direction]());
-  if (game.isPristine()) delete games[levelKey()];
-  else games[levelKey()] = { grid: game.serialize() };
-  save();
+  keepGame();
   render();
+}
+
+function renderTimer() {
+  const time = result?.time ?? clock.elapsed();
+  $('timer').textContent = `⏱ ${formatTime(time)}${hints ? ` · ${formatHints(hints)}` : ''}`;
+}
+
+function leave() {
+  clock.pause();
+  if (!game.isComplete()) keepGame();
 }
 
 function start() {
   game = createGame(getLevel(difficulty, currentNumber()));
   game.restore(games[levelKey()]?.grid);
   history = createHistory(game.serialize());
+  clock = createClock(games[levelKey()]?.elapsed);
+  hints = games[levelKey()]?.hints ?? 0;
+  result = null;
   selected = null;
   hovered = null;
   message = '';
@@ -96,6 +117,7 @@ function start() {
 const shapeOf = ({ piece, rotation, flipped }) => transform(PIECES[piece].cells, rotation, flipped);
 
 function select(piece, rotation = 0, flipped = false, grab = null) {
+  clock.start();
   selected = { piece, rotation, flipped };
   selected.grab = grab ?? centerCell(shapeOf(selected));
   message = '';
@@ -241,14 +263,26 @@ function render() {
   $('next-level').hidden = number === LEVEL_COUNT;
   board.classList.toggle('won', won);
   $('status').className = won ? 'won' : '';
-  $('status').textContent = won ? 'Bravo, la ruche est complète !' : message;
+  const record = best[levelKey()];
+  let text = message;
+  if (won) {
+    text = `Bravo, la ruche est complète ! ${formatTime(result.time)}, ${formatHints(result.hints)}${result.record ? ' : record !' : ''}`;
+  } else if (!text && record) {
+    text = `Meilleur : ${formatTime(record.time)}, ${formatHints(record.hints)}`;
+  }
+  $('status').textContent = text;
+  renderTimer();
 }
 
 function checkWin() {
-  if (game.isComplete()) {
-    solved.add(levelKey());
-    save();
-  }
+  if (!game.isComplete()) return;
+  clock.pause();
+  const key = levelKey();
+  const outcome = { time: clock.elapsed(), hints };
+  result = { ...outcome, record: isBetter(outcome, best[key]) };
+  if (result.record) best[key] = outcome;
+  solved.add(key);
+  save();
 }
 
 function tryPlace(index) {
@@ -387,6 +421,7 @@ PIECES.forEach(({ name }, piece) => {
 for (const { id, name } of DIFFICULTIES) $('difficulty').add(new Option(name, id));
 
 const go = (step) => {
+  leave();
   numbers[difficulty] = currentNumber() + step;
   start();
 };
@@ -398,9 +433,11 @@ function showLevels() {
     const key = `${difficulty}:${number}`;
     const button = document.createElement('button');
     button.textContent = number;
+    if (best[key]) button.title = `${formatTime(best[key].time)}, ${formatHints(best[key].hints)}`;
     button.className = solved.has(key) ? 'done' : games[key] ? 'started' : '';
     if (number === currentNumber()) button.setAttribute('aria-current', 'true');
     button.addEventListener('click', () => {
+      leave();
       numbers[difficulty] = number;
       $('levels').close();
       start();
@@ -417,7 +454,7 @@ function showLevels() {
 $('level-label').addEventListener('click', showLevels);
 $('close-levels').addEventListener('click', () => $('levels').close());
 $('next-level').addEventListener('click', () => go(1));
-$('difficulty').addEventListener('change', (event) => { difficulty = event.target.value; start(); });
+$('difficulty').addEventListener('change', (event) => { leave(); difficulty = event.target.value; start(); });
 $('previous').addEventListener('click', () => go(-1));
 $('next').addEventListener('click', () => go(1));
 $('rotate').addEventListener('click', () => rotateSelected());
@@ -425,6 +462,8 @@ $('rotate-back').addEventListener('click', () => rotateSelected(-1));
 $('flip').addEventListener('click', flipSelected);
 narrow.addEventListener('change', render);
 $('reset').addEventListener('click', () => {
+  // Après la victoire, on repart de zéro ; sinon le chronomètre continue.
+  if (game.isComplete()) { start(); return; }
   game.reset();
   selected = null;
   message = '';
@@ -435,7 +474,9 @@ $('undo').addEventListener('click', () => travel('undo'));
 $('redo').addEventListener('click', () => travel('redo'));
 $('hint').addEventListener('click', () => {
   selected = null;
+  clock.start();
   const { status } = game.hint();
+  if (status === 'solved') hints++;
   message = {
     solved: 'Une pièce a été ajoutée.',
     unsolvable: 'Impossible de terminer ainsi : retire une ou plusieurs pièces.',
@@ -447,5 +488,12 @@ $('hint').addEventListener('click', () => {
 });
 
 start();
+
+setInterval(renderTimer, 500);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) leave();
+  else if (clock.elapsed() && !game.isComplete()) clock.start();
+});
+window.addEventListener('pagehide', leave);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
