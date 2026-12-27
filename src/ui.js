@@ -1,12 +1,13 @@
 import { HEIGHT, SIZE, WIDTH, cellsAt, toAxial } from './board.js';
 import { createGame } from './game.js';
 import { centerCell, transform } from './hex.js';
+import { createHistory } from './history.js';
 import { DIFFICULTIES, LEVEL_COUNT, getLevel, neighbors } from './levels.js';
 import { PIECES } from './pieces.js';
+import { load, store } from './storage.js';
 
 const RADIUS = 30;
 const STEP_X = Math.sqrt(3) * RADIUS;
-const STORAGE_KEY = 'hexaruche';
 const DRAG_THRESHOLD = 10;
 const TOUCH_LIFT = 70; // la pièce glissée au doigt reste visible au-dessus
 
@@ -41,18 +42,12 @@ function hexagon(position, className, parent, color) {
   return node;
 }
 
-function load() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? {};
-  } catch {
-    return {};
-  }
-}
-
 const saved = load();
 const solved = new Set(saved.solved ?? []);
 let difficulty = DIFFICULTIES.some((d) => d.id === saved.difficulty) ? saved.difficulty : DIFFICULTIES[0].id;
 const numbers = saved.numbers ?? {};
+const games = saved.games ?? {}; // parties en cours
+let history;
 let game;
 let selected = null; // { piece, rotation, flipped, grab }
 let hovered = null;
@@ -62,11 +57,33 @@ const currentNumber = () => Math.min(Math.max(numbers[difficulty] | 0, 1), LEVEL
 const levelKey = () => `${difficulty}:${currentNumber()}`;
 
 function save() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({ difficulty, numbers, solved: [...solved] }));
+  store({ difficulty, numbers, solved: [...solved], games });
+}
+
+// Appelée après chaque geste : historique et partie en cours.
+function commit() {
+  const grid = game.serialize();
+  history.record(grid);
+  if (game.isComplete()) delete games[levelKey()];
+  else games[levelKey()] = { grid };
+  save();
+}
+
+function travel(direction) {
+  if (game.isComplete()) return;
+  endDrag();
+  selected = null;
+  message = '';
+  game.restore(history[direction]());
+  games[levelKey()] = { grid: game.serialize() };
+  save();
+  render();
 }
 
 function start() {
   game = createGame(getLevel(difficulty, currentNumber()));
+  game.restore(games[levelKey()]?.grid);
+  history = createHistory(game.serialize());
   selected = null;
   hovered = null;
   message = '';
@@ -214,6 +231,8 @@ function render() {
   $('next').disabled = number === LEVEL_COUNT;
   $('rotate').disabled = $('rotate-back').disabled = $('flip').disabled = !selected;
   $('hint').disabled = won;
+  $('undo').disabled = won || !history.canUndo();
+  $('redo').disabled = won || !history.canRedo();
   $('status').className = won ? 'won' : '';
   $('status').textContent = won ? 'Bravo, la ruche est complète !' : message;
 }
@@ -279,6 +298,7 @@ board.addEventListener('pointerdown', (event) => {
     drawGhost();
   } else if (pickUp(piece, index)) {
     startDrag(event, () => {});
+    commit();
     render();
   }
 });
@@ -300,6 +320,7 @@ window.addEventListener('pointerup', (event) => {
   if (drag.moved) tryPlace(cellUnder(...pointedAt(event)));
   else drag.onTap();
   endDrag();
+  commit();
   render();
 });
 
@@ -321,8 +342,13 @@ board.addEventListener('wheel', (event) => {
 }, { passive: false });
 
 window.addEventListener('keydown', (event) => {
-  if (event.ctrlKey || event.metaKey || event.altKey) return;
   const key = event.key.toLowerCase();
+  if ((event.ctrlKey || event.metaKey) && (key === 'z' || key === 'y')) {
+    event.preventDefault();
+    travel(key === 'y' || event.shiftKey ? 'redo' : 'undo');
+    return;
+  }
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (key === 'r') rotateSelected(event.shiftKey ? -1 : 1);
   if (key === 'f') flipSelected();
   if (key === 'escape') { selected = null; render(); }
@@ -364,7 +390,15 @@ $('rotate').addEventListener('click', () => rotateSelected());
 $('rotate-back').addEventListener('click', () => rotateSelected(-1));
 $('flip').addEventListener('click', flipSelected);
 narrow.addEventListener('change', render);
-$('reset').addEventListener('click', start);
+$('reset').addEventListener('click', () => {
+  game.reset();
+  selected = null;
+  message = '';
+  commit();
+  render();
+});
+$('undo').addEventListener('click', () => travel('undo'));
+$('redo').addEventListener('click', () => travel('redo'));
 $('hint').addEventListener('click', () => {
   selected = null;
   const { status } = game.hint();
@@ -374,6 +408,7 @@ $('hint').addEventListener('click', () => {
     limit: 'Pas d’indice trouvé : retire quelques pièces et réessaie.',
   }[status];
   checkWin();
+  commit();
   render();
 });
 

@@ -49,8 +49,8 @@ button:disabled { opacity: .35; cursor: default; }
 .ghost.invalid { fill: #888; opacity: .45; }
 
 nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0; }
-nav button { min-width: 48px; min-height: 44px; }
-#rotate, #rotate-back { font-size: 1.5rem; line-height: 1; }
+nav button { min-width: 44px; min-height: 44px; }
+#rotate, #rotate-back, #undo, #redo { font-size: 1.5rem; line-height: 1; }
 #floating svg { position: fixed; pointer-events: none; opacity: .85; }
 
 #tray {
@@ -72,9 +72,9 @@ nav button { min-width: 48px; min-height: 44px; }
   header select { font-size: 1rem; }
   #status { margin: 4px 0; }
   #board { height: calc(100dvh - 325px); min-height: 340px; max-height: none; }
-  nav { flex-wrap: nowrap; gap: 6px; margin: 6px 0; }
-  nav button { padding: 4px 8px; font-size: .9rem; }
-  #flip span { display: none; }
+  nav { flex-wrap: nowrap; gap: 4px; margin: 6px 0; }
+  nav button { min-width: 40px; padding: 4px 6px; font-size: .9rem; }
+  #flip span, #reset span { display: none; }
   #tray { grid-template-columns: repeat(6, 1fr); gap: 4px; }
   #tray button { height: 58px; padding: 1px; }
   .help { font-size: .75rem; }

@@ -1,4 +1,4 @@
-import { SIZE } from './board.js';
+import { PLACEMENTS, SIZE } from './board.js';
 import { PIECES } from './pieces.js';
 import { solve } from './solver.js';
 
@@ -31,6 +31,25 @@ export function createGame(level) {
     remove,
     isPlaced: (piece) => placed.has(piece),
     isComplete: () => placed.size === PIECES.length,
+    // Une case par caractère : numéro de pièce en base 36, ou « . ».
+    serialize: () => owner.map((o) => (o === null ? '.' : o.toString(36))).join(''),
+    // Restaure une position ; refuse tout ce qui n'est pas compatible avec le niveau.
+    restore(grid) {
+      if (typeof grid !== 'string' || grid.length !== SIZE) return false;
+      const pieces = new Map();
+      [...grid].forEach((char, cell) => {
+        if (char === '.') return;
+        const piece = parseInt(char, 36);
+        pieces.set(piece, [...(pieces.get(piece) ?? []), cell]);
+      });
+      const fits = ([piece, cells]) => PLACEMENTS.some((p) =>
+        p.piece === piece && p.cells.length === cells.length && p.cells.every((c) => cells.includes(c)));
+      const keepsGiven = level.given.every((g) => g.cells.every((c) => grid[c] === g.piece.toString(36)));
+      if (!keepsGiven || ![...pieces].every(fits)) return false;
+      for (const piece of [...placed.keys()]) remove(piece);
+      for (const [piece, cells] of pieces) if (!placed.has(piece)) put(piece, cells);
+      return true;
+    },
     place(piece, cells) {
       if (!canPlace(piece, cells)) return false;
       put(piece, cells);
