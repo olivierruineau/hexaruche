@@ -3,6 +3,8 @@
 Puzzle logique : remplir un plateau hexagonal de 60 cases (rectangle, losange, triangle ou anneau) avec 12 pièces colorées,
 à partir d'un modèle plus ou moins rempli.
 
+Jouer en ligne : https://olivierruineau.github.io/hexaruche/
+
 ## Lancer
 
 ```sh

@@ -6,7 +6,7 @@
 - [x] Niveaux à difficulté progressive
 - [x] Interface jouable (souris, tactile, clavier)
 - [x] Confort sur ordinateur et téléphone
-- [ ] Publication sur GitHub Pages
+- [x] Publication sur GitHub Pages
 
 ## Évolutions (par priorité)
 - [x] 1. Annuler / rétablir, partie en cours conservée au rechargement
