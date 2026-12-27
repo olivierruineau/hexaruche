@@ -10,7 +10,7 @@
 
 ## Évolutions (par priorité)
 - [x] 1. Annuler / rétablir, partie en cours conservée au rechargement
-- [ ] 2. Victoire animée, bouton « Niveau suivant », grille des niveaux
+- [x] 2. Victoire animée, bouton « Niveau suivant », grille des niveaux
 - [ ] 3. Hors ligne et installation sur l'écran d'accueil (PWA)
 - [ ] 4. Chronomètre, meilleurs temps, indices comptés
 - [ ] 5. Défi du jour avec résultat à partager

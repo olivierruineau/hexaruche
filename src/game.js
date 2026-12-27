@@ -31,6 +31,7 @@ export function createGame(level) {
     remove,
     isPlaced: (piece) => placed.has(piece),
     isComplete: () => placed.size === PIECES.length,
+    isPristine: () => placed.size === level.given.length,
     // Une case par caractère : numéro de pièce en base 36, ou « . ».
     serialize: () => owner.map((o) => (o === null ? '.' : o.toString(36))).join(''),
     // Restaure une position ; refuse tout ce qui n'est pas compatible avec le niveau.

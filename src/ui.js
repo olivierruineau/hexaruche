@@ -64,7 +64,8 @@ function save() {
 function commit() {
   const grid = game.serialize();
   history.record(grid);
-  if (game.isComplete()) delete games[levelKey()];
+  // Une position intacte n'est pas une partie en cours.
+  if (game.isComplete() || game.isPristine()) delete games[levelKey()];
   else games[levelKey()] = { grid };
   save();
 }
@@ -75,7 +76,8 @@ function travel(direction) {
   selected = null;
   message = '';
   game.restore(history[direction]());
-  games[levelKey()] = { grid: game.serialize() };
+  if (game.isPristine()) delete games[levelKey()];
+  else games[levelKey()] = { grid: game.serialize() };
   save();
   render();
 }
@@ -167,7 +169,9 @@ function renderBoard() {
     const classes = ['cell'];
     if (piece !== null) classes.push('filled');
     if (game.locked.has(piece)) classes.push('locked');
-    hexagon(toAxial(i), classes.join(' '), layer, PIECES[piece]?.color).dataset.index = i;
+    const cell = hexagon(toAxial(i), classes.join(' '), layer, PIECES[piece]?.color);
+    cell.dataset.index = i;
+    cell.style.setProperty('--delay', `${((i % WIDTH) + Math.floor(i / WIDTH)) * 45}ms`);
   }
   drawOutlines(layer);
   drawGhost();
@@ -233,6 +237,9 @@ function render() {
   $('hint').disabled = won;
   $('undo').disabled = won || !history.canUndo();
   $('redo').disabled = won || !history.canRedo();
+  $('victory').hidden = !won;
+  $('next-level').hidden = number === LEVEL_COUNT;
+  board.classList.toggle('won', won);
   $('status').className = won ? 'won' : '';
   $('status').textContent = won ? 'Bravo, la ruche est complète !' : message;
 }
@@ -342,6 +349,7 @@ board.addEventListener('wheel', (event) => {
 }, { passive: false });
 
 window.addEventListener('keydown', (event) => {
+  if ($('levels').open) return;
   const key = event.key.toLowerCase();
   if ((event.ctrlKey || event.metaKey) && (key === 'z' || key === 'y')) {
     event.preventDefault();
@@ -383,6 +391,32 @@ const go = (step) => {
   start();
 };
 
+function showLevels() {
+  const { name } = DIFFICULTIES.find((d) => d.id === difficulty);
+  const buttons = Array.from({ length: LEVEL_COUNT }, (_, i) => {
+    const number = i + 1;
+    const key = `${difficulty}:${number}`;
+    const button = document.createElement('button');
+    button.textContent = number;
+    button.className = solved.has(key) ? 'done' : games[key] ? 'started' : '';
+    if (number === currentNumber()) button.setAttribute('aria-current', 'true');
+    button.addEventListener('click', () => {
+      numbers[difficulty] = number;
+      $('levels').close();
+      start();
+    });
+    return button;
+  });
+  const done = buttons.filter((b) => b.classList.contains('done')).length;
+  $('levels-title').textContent = `${name} : ${done} / ${LEVEL_COUNT}`;
+  $('level-grid').replaceChildren(...buttons);
+  $('levels').showModal();
+  $('level-grid').querySelector('[aria-current]').scrollIntoView({ block: 'center' });
+}
+
+$('level-label').addEventListener('click', showLevels);
+$('close-levels').addEventListener('click', () => $('levels').close());
+$('next-level').addEventListener('click', () => go(1));
 $('difficulty').addEventListener('change', (event) => { difficulty = event.target.value; start(); });
 $('previous').addEventListener('click', () => go(-1));
 $('next').addEventListener('click', () => go(1));

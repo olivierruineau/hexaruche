@@ -79,3 +79,30 @@ nav button { min-width: 44px; min-height: 44px; }
   #tray button { height: 58px; padding: 1px; }
   .help { font-size: .75rem; }
 }
+
+.primary { background: #f5d128; border-color: #f5d128; color: #17181d; font-weight: bold; }
+#victory { display: flex; justify-content: center; gap: 8px; margin-bottom: 8px; }
+[hidden] { display: none !important; }
+
+#board.won .cell { animation: celebrate .7s ease-in-out var(--delay) both; }
+@keyframes celebrate { 50% { filter: brightness(1.8); } }
+@media (prefers-reduced-motion: reduce) { #board.won .cell { animation: none; } }
+
+#level-label { min-width: 11ch; }
+dialog {
+  width: min(560px, 94vw);
+  max-height: 85vh;
+  padding: 0 12px 12px;
+  color: inherit;
+  background: #1f2128;
+  border: 1px solid #444957;
+  border-radius: 12px;
+}
+dialog::backdrop { background: rgb(0 0 0 / .6); }
+dialog header { position: sticky; top: 0; background: inherit; padding: 8px 0; flex-wrap: nowrap; }
+dialog h2 { margin: 0; font-size: 1.1rem; }
+#level-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px; }
+#level-grid button { padding: 8px 0; }
+#level-grid .started { border-color: #f5d128; }
+#level-grid .done { background: #246b3c; }
+#level-grid [aria-current] { outline: 2px solid #fff; }
