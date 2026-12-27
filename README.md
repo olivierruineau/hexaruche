@@ -11,3 +11,20 @@ npm test
 ```
 
 Aucune dépendance : JavaScript (modules ES), SVG, `node --test`.
+
+## Jouer
+
+Placer toutes les pièces manquantes ; toute solution qui remplit le plateau est acceptée.
+Les pièces du modèle de départ sont fixes. `R` tourne, `F` retourne en miroir, `Échap` désélectionne.
+
+## Structure
+
+| Fichier | Rôle |
+|---|---|
+| `src/hex.js`, `src/board.js`, `src/pieces.js` | géométrie, plateau, pièces |
+| `src/solver.js` | complétion d'un plateau (indices, génération) |
+| `src/levels.js`, `src/game.js` | niveaux et règles |
+| `src/ui.js` | rendu SVG et interactions |
+| `tools/generate.js` | régénère `src/solutions.js` (`npm run generate`, environ 1 min 30) |
+
+Après un changement de pièces ou de plateau, régénérer les solutions.
