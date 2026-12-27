@@ -15,7 +15,10 @@ Aucune dépendance : JavaScript (modules ES), SVG, `node --test`.
 ## Jouer
 
 Placer toutes les pièces manquantes ; toute solution qui remplit le plateau est acceptée.
-Les pièces du modèle de départ sont fixes. `R` tourne, `F` retourne en miroir, `Échap` désélectionne.
+Les pièces du modèle de départ sont fixes.
+
+Tourner : toucher à nouveau la pièce choisie, boutons ↺ ↻, `R` / `Maj+R`, molette ou clic droit.
+Miroir : `F`. Désélectionner : `Échap`.
 
 ## Structure
 

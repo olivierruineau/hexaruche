@@ -39,7 +39,7 @@ button:disabled { opacity: .35; cursor: default; }
 #status { min-height: 1.4em; margin: 10px 0; text-align: center; }
 #status.won { color: #6fe38a; font-weight: bold; }
 
-#board { display: block; width: 100%; max-height: 60vh; touch-action: none; cursor: pointer; }
+#board { display: block; width: 100%; max-height: 60vh; -webkit-touch-callout: none; touch-action: none; cursor: pointer; }
 
 .cell { fill: #262932; stroke: #17181d; stroke-width: 1.5; }
 .cell.filled { fill: var(--color); }
@@ -49,7 +49,9 @@ button:disabled { opacity: .35; cursor: default; }
 .ghost.invalid { fill: #888; opacity: .45; }
 
 nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0; }
-kbd { opacity: .6; font-size: .8em; }
+nav button { min-width: 48px; min-height: 44px; }
+#rotate, #rotate-back { font-size: 1.5rem; line-height: 1; }
+#floating svg { position: fixed; pointer-events: none; opacity: .85; }
 
 #tray {
   display: grid;
@@ -62,3 +64,18 @@ kbd { opacity: .6; font-size: .8em; }
 #tray button.placed { visibility: hidden; }
 
 .help { color: #9aa0ad; font-size: .85rem; text-align: center; }
+
+@media (max-width: 600px) {
+  header { padding-top: 6px; }
+  h1 { font-size: 1.3rem; }
+  header label { font-size: 0; }
+  header select { font-size: 1rem; }
+  #status { margin: 4px 0; }
+  #board { height: calc(100dvh - 325px); min-height: 340px; max-height: none; }
+  nav { flex-wrap: nowrap; gap: 6px; margin: 6px 0; }
+  nav button { padding: 4px 8px; font-size: .9rem; }
+  #flip span { display: none; }
+  #tray { grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  #tray button { height: 58px; padding: 1px; }
+  .help { font-size: .75rem; }
+}

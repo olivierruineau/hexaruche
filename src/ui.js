@@ -7,10 +7,17 @@ import { PIECES } from './pieces.js';
 const RADIUS = 30;
 const STEP_X = Math.sqrt(3) * RADIUS;
 const STORAGE_KEY = 'hexaruche';
+const DRAG_THRESHOLD = 10;
+const TOUCH_LIFT = 70; // la pièce glissée au doigt reste visible au-dessus
 
 const $ = (id) => document.getElementById(id);
 const board = $('board');
 const tray = $('tray');
+const floating = $('floating');
+// Sur écran étroit, le plateau est affiché debout (tourné d'un quart de tour).
+const narrow = window.matchMedia('(max-width: 600px)');
+const turn = ([x, y]) => (narrow.matches ? [-y, x] : [x, y]);
+const turned = () => (narrow.matches ? 'rotate(90)' : '');
 
 const center = ([q, r]) => [STEP_X * (q + r / 2), 1.5 * RADIUS * r];
 const corner = (i) => {
@@ -92,12 +99,12 @@ const flipSelected = () => reorient((s) => {
 
 const targetCells = (index) => cellsAt(shapeOf(selected), selected.grab, index);
 
-function cellUnder(event) {
-  const element = document.elementFromPoint(event.clientX, event.clientY);
+function cellUnder(x, y) {
+  const element = document.elementFromPoint(x, y);
   return element?.dataset.index === undefined ? null : Number(element.dataset.index);
 }
 
-function drawOutlines() {
+function drawOutlines(layer) {
   for (let i = 0; i < SIZE; i++) {
     if (game.owner[i] === null) continue;
     const [q, r] = toAxial(i);
@@ -112,7 +119,7 @@ function drawOutlines() {
       if (same) return;
       const [x1, y1] = corner(side);
       const [x2, y2] = corner(side + 1);
-      svg('line', { x1: x + x1, y1: y + y1, x2: x + x2, y2: y + y2, class: 'outline' }, board);
+      svg('line', { x1: x + x1, y1: y + y1, x2: x + x2, y2: y + y2, class: 'outline' }, layer);
     });
   }
 }
@@ -125,24 +132,44 @@ function drawGhost() {
   const [q, r] = toAxial(hovered);
   const [gq, gr] = selected.grab;
   for (const [dq, dr] of shapeOf(selected)) {
-    hexagon([q + dq - gq, r + dr - gr], valid ? 'ghost' : 'ghost invalid', board, PIECES[selected.piece].color);
+    hexagon([q + dq - gq, r + dr - gr], valid ? 'ghost' : 'ghost invalid', board.firstChild, PIECES[selected.piece].color);
   }
 }
 
 function renderBoard() {
   board.replaceChildren();
-  board.setAttribute('viewBox', [
-    -STEP_X / 2 - 4, -RADIUS - 4, STEP_X * (WIDTH + 0.5) + 8, 1.5 * RADIUS * (HEIGHT - 1) + 2 * RADIUS + 8,
-  ].join(' '));
+  const x = -STEP_X / 2 - 4;
+  const y = -RADIUS - 4;
+  const width = STEP_X * (WIDTH + 0.5) + 8;
+  const height = 1.5 * RADIUS * (HEIGHT - 1) + 2 * RADIUS + 8;
+  const box = narrow.matches ? [-(y + height), x, height, width] : [x, y, width, height];
+  board.setAttribute('viewBox', box.join(' '));
+  const layer = svg('g', { transform: turned() }, board);
   for (let i = 0; i < SIZE; i++) {
     const piece = game.owner[i];
     const classes = ['cell'];
     if (piece !== null) classes.push('filled');
     if (game.locked.has(piece)) classes.push('locked');
-    hexagon(toAxial(i), classes.join(' '), board, PIECES[piece]?.color).dataset.index = i;
+    hexagon(toAxial(i), classes.join(' '), layer, PIECES[piece]?.color).dataset.index = i;
   }
-  drawOutlines();
+  drawOutlines(layer);
   drawGhost();
+}
+
+function bounds(shape) {
+  const centers = shape.map((cell) => turn(center(cell)));
+  const xs = centers.map((c) => c[0]);
+  const ys = centers.map((c) => c[1]);
+  const left = Math.min(...xs) - RADIUS;
+  const top = Math.min(...ys) - RADIUS;
+  return { left, top, width: Math.max(...xs) + RADIUS - left, height: Math.max(...ys) + RADIUS - top };
+}
+
+function pieceSvg(shape, color, box) {
+  const node = svg('svg', { viewBox: box.join(' ') });
+  const layer = svg('g', { transform: turned() }, node);
+  for (const cell of shape) hexagon(cell, 'cell filled', layer, color);
+  return node;
 }
 
 function renderTray() {
@@ -152,17 +179,28 @@ function renderTray() {
     button.classList.toggle('placed', game.isPlaced(piece));
     button.classList.toggle('selected', isSelected);
     const shape = shapeOf(isSelected ? selected : { piece, rotation: 0, flipped: false });
-    const centers = shape.map(center);
-    const xs = centers.map((c) => c[0]);
-    const ys = centers.map((c) => c[1]);
+    const { left, top, width, height } = bounds(shape);
     // Échelle commune à toutes les pièces.
-    const size = 8 * RADIUS;
-    const midX = (Math.min(...xs) + Math.max(...xs)) / 2;
-    const midY = (Math.min(...ys) + Math.max(...ys)) / 2;
-    const preview = svg('svg', { viewBox: `${midX - size / 2} ${midY - size / 2} ${size} ${size}` });
-    for (const cell of shape) hexagon(cell, 'cell filled', preview, color);
-    button.replaceChildren(preview);
+    const size = 8.5 * RADIUS;
+    button.replaceChildren(pieceSvg(shape, color,
+      [left + width / 2 - size / 2, top + height / 2 - size / 2, size, size]));
   });
+}
+
+// Pièce qui suit le pointeur tant qu'elle n'est pas au-dessus du plateau.
+function drawFloating(x, y) {
+  floating.replaceChildren();
+  if (!selected || !drag?.moved || hovered !== null) return;
+  const shape = shapeOf(selected);
+  const { left, top, width, height } = bounds(shape);
+  const scale = board.getScreenCTM().a;
+  const [gx, gy] = turn(center(selected.grab));
+  const node = pieceSvg(shape, PIECES[selected.piece].color, [left, top, width, height]);
+  node.setAttribute('width', width * scale);
+  node.setAttribute('height', height * scale);
+  node.style.left = `${x - (gx - left) * scale}px`;
+  node.style.top = `${y - (gy - top) * scale}px`;
+  floating.append(node);
 }
 
 function render() {
@@ -174,7 +212,7 @@ function render() {
   $('level-label').textContent = `${solved.has(levelKey()) ? '✓ ' : ''}Niveau ${number}`;
   $('previous').disabled = number === 1;
   $('next').disabled = number === LEVEL_COUNT;
-  $('rotate').disabled = $('flip').disabled = !selected;
+  $('rotate').disabled = $('rotate-back').disabled = $('flip').disabled = !selected;
   $('hint').disabled = won;
   $('status').className = won ? 'won' : '';
   $('status').textContent = won ? 'Bravo, la ruche est complète !' : message;
@@ -195,55 +233,77 @@ function tryPlace(index) {
   checkWin();
 }
 
-// Une pièce tout juste reprise n'est pas reposée au relâchement, sauf si on l'a déplacée.
-let pickedAt = null;
+// Geste en cours : un appui sans mouvement et un glisser n'ont pas le même effet.
+let drag = null;
 
-board.addEventListener('pointerdown', (event) => {
-  if (event.button !== 0) return;
-  const index = cellUnder(event);
-  if (index === null) return;
-  const piece = game.owner[index];
-  if (selected || piece === null) {
-    hovered = index;
-    drawGhost();
-    return;
-  }
+const startDrag = (event, onTap) => {
+  drag = { x: event.clientX, y: event.clientY, moved: false, onTap };
+};
+
+function pointedAt(event) {
+  const lift = drag?.moved && event.pointerType === 'touch' ? TOUCH_LIFT : 0;
+  return [event.clientX, event.clientY - lift];
+}
+
+function endDrag() {
+  drag = null;
+  floating.replaceChildren();
+}
+
+function pickUp(piece, index) {
   const cells = game.owner.flatMap((owner, i) => (owner === piece ? [i] : []));
-  if (!game.remove(piece)) return;
+  if (!game.remove(piece)) return false;
   // Retrouve l'orientation de la pièce posée pour la reprendre telle quelle.
   for (const flipped of [false, true]) {
-    for (let rotation = 0; rotation < 6 && selected === null; rotation++) {
+    for (let rotation = 0; rotation < 6; rotation++) {
       const shape = transform(PIECES[piece].cells, rotation, flipped);
       const fit = cellsAt(shape, shape[0], cells[0]);
       if (!fit || !fit.every((c) => cells.includes(c))) continue;
       const [q0, r0] = toAxial(cells[0]);
       const [q, r] = toAxial(index);
       select(piece, rotation, flipped, [q - q0 + shape[0][0], r - r0 + shape[0][1]]);
+      return true;
     }
   }
-  pickedAt = index;
+  return false;
+}
+
+board.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0) return;
+  const index = cellUnder(event.clientX, event.clientY);
+  if (index === null) return;
+  const piece = game.owner[index];
   hovered = index;
-  render();
+  if (selected || piece === null) {
+    startDrag(event, () => tryPlace(index));
+    drawGhost();
+  } else if (pickUp(piece, index)) {
+    startDrag(event, () => {});
+    render();
+  }
 });
 
 window.addEventListener('pointermove', (event) => {
   if (!selected) return;
-  const index = cellUnder(event);
-  if (index === hovered) return;
-  hovered = index;
-  pickedAt = null;
-  drawGhost();
+  if (drag && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > DRAG_THRESHOLD) drag.moved = true;
+  const [x, y] = pointedAt(event);
+  const index = cellUnder(x, y);
+  if (index !== hovered) {
+    hovered = index;
+    drawGhost();
+  }
+  drawFloating(x, y);
 });
 
 window.addEventListener('pointerup', (event) => {
-  if (event.button !== 0 || !selected) return;
-  const index = cellUnder(event);
-  if (index !== null && index !== pickedAt) {
-    tryPlace(index);
-    render();
-  }
-  pickedAt = null;
+  if (event.button !== 0 || !drag) return;
+  if (drag.moved) tryPlace(cellUnder(...pointedAt(event)));
+  else drag.onTap();
+  endDrag();
+  render();
 });
+
+window.addEventListener('pointercancel', endDrag);
 
 // Sans cela, le tactile reste capturé par l'élément de départ.
 window.addEventListener('gotpointercapture', (event) => event.target.releasePointerCapture(event.pointerId));
@@ -273,9 +333,15 @@ PIECES.forEach(({ name }, piece) => {
   button.title = name;
   button.setAttribute('aria-label', name);
   button.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || selected?.piece === piece) return;
-    select(piece);
-    render();
+    if (event.button !== 0) return;
+    if (selected?.piece === piece) {
+      startDrag(event, () => rotateSelected());
+    } else {
+      select(piece);
+      hovered = null;
+      startDrag(event, () => {});
+      render();
+    }
   });
   button.addEventListener('click', (event) => {
     // Activation au clavier.
@@ -295,7 +361,9 @@ $('difficulty').addEventListener('change', (event) => { difficulty = event.targe
 $('previous').addEventListener('click', () => go(-1));
 $('next').addEventListener('click', () => go(1));
 $('rotate').addEventListener('click', () => rotateSelected());
+$('rotate-back').addEventListener('click', () => rotateSelected(-1));
 $('flip').addEventListener('click', flipSelected);
+narrow.addEventListener('change', render);
 $('reset').addEventListener('click', start);
 $('hint').addEventListener('click', () => {
   selected = null;

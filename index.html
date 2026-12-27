@@ -21,14 +21,16 @@
     <p id="status" role="status"></p>
     <svg id="board" aria-label="Plateau"></svg>
     <nav>
-      <button id="rotate">Tourner <kbd>R</kbd></button>
-      <button id="flip">Miroir <kbd>F</kbd></button>
+      <button id="rotate-back" title="Tourner à gauche (Maj+R)" aria-label="Tourner à gauche">↺</button>
+      <button id="rotate" title="Tourner à droite (R)" aria-label="Tourner à droite">↻</button>
+      <button id="flip" title="Miroir (F)">⇋ <span>Miroir</span></button>
       <button id="hint">Indice</button>
       <button id="reset">Recommencer</button>
     </nav>
     <div id="tray"></div>
-    <p class="help">Glisse une pièce sur le plateau, ou clique-la puis clique une case. Clic sur une pièce posée pour la reprendre. Molette ou clic droit pour tourner.</p>
+    <p class="help">Glisse une pièce sur le plateau. Touche à nouveau la pièce choisie pour la tourner. Touche une pièce posée pour la reprendre.</p>
   </main>
+  <div id="floating" aria-hidden="true"></div>
   <script type="module" src="src/ui.js"></script>
 </body>
 </html>
