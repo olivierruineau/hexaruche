@@ -17,6 +17,7 @@
     <select id="shape" aria-label="Forme du plateau"></select>
     <label>Difficulté <select id="difficulty"></select></label>
     <button id="show-ranking" title="Classement">🏆</button>
+    <button id="show-achievements" title="Succès">🏅</button>
     <button id="fullscreen" title="Plein écran (P)" aria-label="Plein écran" aria-pressed="false">⛶</button>
     <div class="stepper">
       <button id="previous" aria-label="Niveau précédent">‹</button>
@@ -57,6 +58,11 @@
       <tbody id="ranking-rows"></tbody>
     </table>
     <p id="ranking-empty">Aucun résultat pour l’instant.</p>
+  </dialog>
+  <dialog id="achievements">
+    <header><h2>Succès</h2><button id="close-achievements" aria-label="Fermer">✕</button></header>
+    <p id="summary"></p>
+    <ul id="achievement-list"></ul>
   </dialog>
   <div id="floating" aria-hidden="true"></div>
   <script type="module" src="src/ui.js"></script>

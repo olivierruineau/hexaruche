@@ -23,7 +23,7 @@ export function dailyChallenge(date) {
   return { id, board, difficulty, number };
 }
 
-export function shareText({ id, board, difficulty }, { time, hints }, url) {
+export function shareText({ id, board, difficulty }, { time, hints }, url, streak = 0) {
   const { name } = DIFFICULTIES.find((d) => d.id === difficulty);
-  return `Hexaruche, défi du ${frenchDay(id)} (${getBoard(board).name}, ${name})\n⏱ ${formatTime(time)}, ${formatHints(hints)}\n${url}`;
+  return `Hexaruche, défi du ${frenchDay(id)} (${getBoard(board).name}, ${name})\n⏱ ${formatTime(time)}, ${formatHints(hints)}${streak > 1 ? `\n🔥 ${streak} jours d’affilée` : ''}\n${url}`;
 }

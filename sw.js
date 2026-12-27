@@ -3,6 +3,7 @@ const CACHE = 'hexaruche-v2';
 const FILES = [
   './',
   'index.html',
+  'src/achievements.js',
   'style.css',
   'manifest.webmanifest',
   'icons/icon.svg',

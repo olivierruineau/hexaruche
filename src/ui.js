@@ -1,3 +1,4 @@
+import { achievements, completions, formatStars, starsFor, streaks } from './achievements.js';
 import { BOARDS, getBoard } from './board.js';
 import { createClock, formatHints, formatTime, isBetter } from './clock.js';
 import { dailyChallenge, frenchDay, shareText } from './daily.js';
@@ -302,7 +303,10 @@ function render() {
   const record = best[levelKey()];
   let text = message;
   if (won) {
-    text = `Bravo, la ruche est complète ! ${formatTime(result.time)}, ${formatHints(result.hints)}${result.record ? ' : record !' : ''}`;
+    text = `Bravo, la ruche est complète ! ${formatStars(result.stars)} ${formatTime(result.time)}, ${formatHints(result.hints)}${result.record ? ' : record !' : ''}`;
+    const { current } = streaks(best);
+    if (daily && current > 1) text += ` Série : ${current} jours.`;
+    if (result.unlocked.length) text += ` Succès débloqué : ${result.unlocked.join(', ')}.`;
   } else if (!text && record) {
     text = `Meilleur : ${formatTime(record.time)}, ${formatHints(record.hints)}`;
   }
@@ -315,9 +319,12 @@ function checkWin() {
   clock.pause();
   const key = levelKey();
   const outcome = { time: clock.elapsed(), hints };
-  result = { ...outcome, record: isBetter(outcome, best[key]) };
+  const before = new Set(achievements(best).filter((a) => a.unlocked).map((a) => a.id));
+  const { hidden } = DIFFICULTIES.find((d) => d.id === game.level.difficulty);
+  result = { ...outcome, stars: starsFor(hints, hidden), record: isBetter(outcome, best[key]) };
   if (result.record) best[key] = outcome;
   solved.add(key);
+  result.unlocked = achievements(best).filter((a) => a.unlocked && !before.has(a.id)).map((a) => a.name);
   scores = addScore(scores, { level: key, name: player, ...outcome, date: new Date().toISOString() });
   save();
   // Évite que le navigateur efface la progression quand l'espace manque.
@@ -422,7 +429,7 @@ boardSvg.addEventListener('wheel', (event) => {
 }, { passive: false });
 
 window.addEventListener('keydown', (event) => {
-  if ($('levels').open || $('ranking').open) return;
+  if (document.querySelector('dialog[open]')) return;
   const key = event.key.toLowerCase();
   if ((event.ctrlKey || event.metaKey) && (key === 'z' || key === 'y')) {
     event.preventDefault();
@@ -473,6 +480,7 @@ const go = (step) => {
 
 function showLevels() {
   const { name } = DIFFICULTIES.find((d) => d.id === difficulty);
+  const stars = new Map(completions(best).map((c) => [c.key, c.stars]));
   const buttons = Array.from({ length: LEVEL_COUNT }, (_, i) => {
     const number = i + 1;
     const key = `${prefix()}:${number}`;
@@ -481,6 +489,11 @@ function showLevels() {
     if (best[key]) button.title = `${formatTime(best[key].time)}, ${formatHints(best[key].hints)}`;
     button.className = solved.has(key) ? 'done' : games[key] ? 'started' : '';
     if (number === currentNumber()) button.setAttribute('aria-current', 'true');
+    if (stars.has(key)) {
+      const mark = document.createElement('small');
+      mark.textContent = formatStars(stars.get(key));
+      button.append(mark);
+    }
     button.addEventListener('click', () => {
       leave();
       numbers[prefix()] = number;
@@ -521,6 +534,25 @@ function showRanking() {
   $('ranking').showModal();
 }
 
+function showAchievements() {
+  const { current, longest } = streaks(best);
+  const total = completions(best).reduce((n, c) => n + c.stars, 0);
+  $('summary').textContent = `★ ${total} · Série en cours : ${current} j · Record : ${longest} j`;
+  $('achievement-list').replaceChildren(...achievements(best).map((a) => {
+    const item = document.createElement('li');
+    item.className = a.unlocked ? 'unlocked' : '';
+    const title = document.createElement('strong');
+    title.textContent = a.name;
+    const detail = document.createElement('span');
+    detail.textContent = `${a.description} (${a.value} / ${a.target})`;
+    item.append(title, detail);
+    return item;
+  }));
+  $('achievements').showModal();
+}
+
+$('show-achievements').addEventListener('click', showAchievements);
+$('close-achievements').addEventListener('click', () => $('achievements').close());
 $('category').add(new Option('Défi du jour', DAILY));
 for (const shape of BOARDS) {
   for (const { id, name } of DIFFICULTIES) $('category').add(new Option(`${shape.name}, ${name}`, `${shape.id}/${id}`));
@@ -563,7 +595,7 @@ $('daily').addEventListener('click', () => {
   start();
 });
 $('share').addEventListener('click', async () => {
-  const text = shareText(daily, result ?? best[levelKey()], location.origin + location.pathname);
+  const text = shareText(daily, result ?? best[levelKey()], location.origin + location.pathname, streaks(best).current);
   try {
     if (navigator.share) await navigator.share({ text });
     else {

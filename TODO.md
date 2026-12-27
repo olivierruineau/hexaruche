@@ -8,6 +8,7 @@
 - [x] Confort sur ordinateur et téléphone
 - [x] Publication sur GitHub Pages
 - [x] Plein écran et classement local
+- [x] Étoiles, succès et série de défis du jour
 
 ## Évolutions (par priorité)
 - [x] 1. Annuler / rétablir, partie en cours conservée au rechargement

@@ -142,3 +142,10 @@ body.immersive { display: flex; flex-direction: column; height: 100dvh; overflow
   .immersive #tray { grid-row: 5; align-content: start; overflow: auto; grid-template-columns: repeat(4, 1fr); gap: 4px; }
   .immersive #tray button { height: 52px; padding: 1px; }
 }
+
+#level-grid small { display: block; font-size: .6rem; color: #f5d128; }
+#summary { text-align: center; }
+#achievement-list { margin: 0; padding: 0; list-style: none; }
+#achievement-list li { display: flex; flex-direction: column; margin-bottom: 6px; padding: 6px 10px; border: 1px solid #444957; border-radius: 8px; opacity: .55; }
+#achievement-list li.unlocked { border-color: #f5d128; opacity: 1; }
+#achievement-list span { font-size: .85rem; }

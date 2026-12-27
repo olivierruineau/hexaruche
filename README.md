@@ -23,6 +23,8 @@ Les pièces du modèle de départ sont fixes.
 Tourner : toucher à nouveau la pièce choisie, boutons ↺ ↻, `R` / `Maj+R`, molette ou clic droit.
 Miroir : `F`. Désélectionner : `Échap`. Plein écran : `P`.
 
+Étoiles : 3 sans indice, 2 avec un, 1 au-delà. Les succès et la série de défis du jour sont sous 🏅.
+
 Progression et classement sont enregistrés dans le navigateur (`localStorage`), sur cet appareil seulement.
 
 ## Structure
