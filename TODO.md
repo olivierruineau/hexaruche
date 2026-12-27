@@ -7,6 +7,7 @@
 - [x] Interface jouable (souris, tactile, clavier)
 - [x] Confort sur ordinateur et téléphone
 - [x] Publication sur GitHub Pages
+- [x] Plein écran et classement local
 
 ## Évolutions (par priorité)
 - [x] 1. Annuler / rétablir, partie en cours conservée au rechargement

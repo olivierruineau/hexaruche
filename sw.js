@@ -17,6 +17,7 @@ const FILES = [
   'src/levels.js',
   'src/pieces.js',
   'src/random.js',
+  'src/scores.js',
   'src/solutions.js',
   'src/solver.js',
   'src/storage.js',

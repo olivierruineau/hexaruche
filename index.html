@@ -16,6 +16,8 @@
     <button id="daily">Défi du jour</button>
     <select id="shape" aria-label="Forme du plateau"></select>
     <label>Difficulté <select id="difficulty"></select></label>
+    <button id="show-ranking" title="Classement">🏆</button>
+    <button id="fullscreen" title="Plein écran (P)" aria-label="Plein écran" aria-pressed="false">⛶</button>
     <div class="stepper">
       <button id="previous" aria-label="Niveau précédent">‹</button>
       <button id="level-label" title="Choisir un niveau"></button>
@@ -45,6 +47,16 @@
   <dialog id="levels">
     <header><h2 id="levels-title"></h2><button id="close-levels" aria-label="Fermer">✕</button></header>
     <div id="level-grid"></div>
+  </dialog>
+  <dialog id="ranking">
+    <header><h2>Classement de cet appareil</h2><button id="close-ranking" aria-label="Fermer">✕</button></header>
+    <p><label>Joueur <input id="player" maxlength="20"></label></p>
+    <p><select id="category" aria-label="Catégorie"></select></p>
+    <table>
+      <thead><tr><th>Joueur</th><th>Niveau</th><th>Temps</th><th>Indices</th></tr></thead>
+      <tbody id="ranking-rows"></tbody>
+    </table>
+    <p id="ranking-empty">Aucun résultat pour l’instant.</p>
   </dialog>
   <div id="floating" aria-hidden="true"></div>
   <script type="module" src="src/ui.js"></script>

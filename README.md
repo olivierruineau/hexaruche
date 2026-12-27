@@ -20,7 +20,9 @@ Placer toutes les pièces manquantes ; toute solution qui remplit le plateau est
 Les pièces du modèle de départ sont fixes.
 
 Tourner : toucher à nouveau la pièce choisie, boutons ↺ ↻, `R` / `Maj+R`, molette ou clic droit.
-Miroir : `F`. Désélectionner : `Échap`.
+Miroir : `F`. Désélectionner : `Échap`. Plein écran : `P`.
+
+Progression et classement sont enregistrés dans le navigateur (`localStorage`), sur cet appareil seulement.
 
 ## Structure
 

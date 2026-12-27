@@ -6,6 +6,7 @@ import { centerCell, transform } from './hex.js';
 import { createHistory } from './history.js';
 import { DIFFICULTIES, LEVEL_COUNT, getLevel } from './levels.js';
 import { PIECES } from './pieces.js';
+import { DAILY, DEFAULT_PLAYER, addScore, ranking } from './scores.js';
 import { load, store } from './storage.js';
 
 const RADIUS = 30;
@@ -51,6 +52,10 @@ let difficulty = DIFFICULTIES.some((d) => d.id === saved.difficulty) ? saved.dif
 const numbers = saved.numbers ?? {};
 const games = saved.games ?? {}; // parties en cours
 const best = saved.best ?? {};
+let player = saved.player || DEFAULT_PLAYER;
+// Les records antérieurs au classement y sont repris.
+let scores = saved.scores
+  ?? Object.entries(best).reduce((list, [level, result]) => addScore(list, { level, name: player, ...result }), []);
 let daily = null; // défi du jour en cours, sinon niveau choisi
 let boardId = getBoard(saved.board) ? saved.board : BOARDS[0].id;
 let board; // forme du plateau affiché
@@ -69,7 +74,7 @@ const currentNumber = () => Math.min(Math.max(numbers[prefix()] | 0, 1), LEVEL_C
 const levelKey = () => (daily ? `jour:${daily.id}` : `${prefix()}:${currentNumber()}`);
 
 function save() {
-  store({ board: boardId, difficulty, numbers, solved: [...solved], games, best });
+  store({ board: boardId, difficulty, numbers, solved: [...solved], games, best, player, scores });
 }
 
 function keepGame() {
@@ -310,7 +315,10 @@ function checkWin() {
   result = { ...outcome, record: isBetter(outcome, best[key]) };
   if (result.record) best[key] = outcome;
   solved.add(key);
+  scores = addScore(scores, { level: key, name: player, ...outcome, date: new Date().toISOString() });
   save();
+  // Évite que le navigateur efface la progression quand l'espace manque.
+  navigator.storage?.persist?.().catch(() => {});
 }
 
 function tryPlace(index) {
@@ -411,7 +419,7 @@ boardSvg.addEventListener('wheel', (event) => {
 }, { passive: false });
 
 window.addEventListener('keydown', (event) => {
-  if ($('levels').open) return;
+  if ($('levels').open || $('ranking').open) return;
   const key = event.key.toLowerCase();
   if ((event.ctrlKey || event.metaKey) && (key === 'z' || key === 'y')) {
     event.preventDefault();
@@ -421,7 +429,12 @@ window.addEventListener('keydown', (event) => {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (key === 'r') rotateSelected(event.shiftKey ? -1 : 1);
   if (key === 'f') flipSelected();
-  if (key === 'escape') { selected = null; render(); }
+  if (key === 'p') toggleFullscreen();
+  if (key === 'escape') {
+    if (!selected) setImmersive(false);
+    selected = null;
+    render();
+  }
 });
 
 PIECES.forEach(({ name }, piece) => {
@@ -479,6 +492,62 @@ function showLevels() {
   $('levels').showModal();
   $('level-grid').querySelector('[aria-current]').scrollIntoView({ block: 'center' });
 }
+
+function describeLevel(level) {
+  const [prefix, id] = level.split(':');
+  return prefix === DAILY ? frenchDay(id) : `Niveau ${id}`;
+}
+
+function renderRanking() {
+  const category = $('category').value;
+  const rows = ranking(scores, category).map((score) => {
+    const row = document.createElement('tr');
+    for (const text of [score.name, describeLevel(score.level), formatTime(score.time), score.hints]) {
+      row.insertCell().textContent = text;
+    }
+    return row;
+  });
+  $('ranking-rows').replaceChildren(...rows);
+  $('ranking-empty').hidden = rows.length > 0;
+}
+
+function showRanking() {
+  $('player').value = player;
+  $('category').value = daily ? DAILY : `${boardId}/${difficulty}`;
+  renderRanking();
+  $('ranking').showModal();
+}
+
+$('category').add(new Option('Défi du jour', DAILY));
+for (const shape of BOARDS) {
+  for (const { id, name } of DIFFICULTIES) $('category').add(new Option(`${shape.name}, ${name}`, `${shape.id}/${id}`));
+}
+$('show-ranking').addEventListener('click', showRanking);
+$('close-ranking').addEventListener('click', () => $('ranking').close());
+$('category').addEventListener('change', renderRanking);
+$('player').addEventListener('change', (event) => {
+  player = event.target.value.trim() || DEFAULT_PLAYER;
+  event.target.value = player;
+  save();
+});
+
+// Le mode immersif reste disponible là où le plein écran n'existe pas (iPhone).
+function setImmersive(active) {
+  document.body.classList.toggle('immersive', active);
+  $('fullscreen').setAttribute('aria-pressed', active);
+}
+
+function toggleFullscreen() {
+  const active = !document.body.classList.contains('immersive');
+  setImmersive(active);
+  if (active) document.documentElement.requestFullscreen?.().catch(() => {});
+  else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+
+$('fullscreen').addEventListener('click', toggleFullscreen);
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) setImmersive(false);
+});
 
 $('level-label').addEventListener('click', showLevels);
 $('close-levels').addEventListener('click', () => $('levels').close());
