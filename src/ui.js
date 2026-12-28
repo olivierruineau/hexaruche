@@ -182,9 +182,10 @@ function reorient(change) {
 const rotateSelected = (step = 1) => reorient((s) => {
   s.rotation = (s.rotation + step + 6) % 6;
 });
+// Miroir gauche-droite de ce qui est affiché : un demi-tour compense quand le plateau n'est pas tourné.
 const flipSelected = () => reorient((s) => {
   s.flipped = !s.flipped;
-  s.rotation = (6 - s.rotation) % 6;
+  s.rotation = ((upright ? 6 : 9) - s.rotation) % 6;
 });
 
 const targetCells = (index) => board.cellsAt(shapeOf(selected), selected.grab, index);
