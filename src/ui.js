@@ -170,6 +170,7 @@ function cellUnder(x, y) {
 }
 
 function drawOutlines(layer) {
+  const movable = []; // tracées en dernier pour passer au-dessus des voisines
   for (let i = 0; i < board.size; i++) {
     if (game.owner[i] === null) continue;
     const [q, r] = board.toAxial(i);
@@ -184,8 +185,16 @@ function drawOutlines(layer) {
       if (same) return;
       const [x1, y1] = corner(side);
       const [x2, y2] = corner(side + 1);
-      svg('line', { x1: x + x1, y1: y + y1, x2: x + x2, y2: y + y2, class: 'outline' }, layer);
+      const locked = game.locked.has(game.owner[i]);
+      const line = svg('line', { x1: x + x1, y1: y + y1, x2: x + x2, y2: y + y2, class: locked ? 'outline' : 'outline movable' }, layer);
+      if (!locked) movable.push(line);
     });
+  }
+  layer.append(...movable);
+  for (let i = 0; i < board.size; i++) {
+    if (!game.locked.has(game.owner[i])) continue;
+    const [cx, cy] = center(board.toAxial(i));
+    svg('circle', { cx, cy, r: RADIUS * 0.2, class: 'rivet' }, layer);
   }
 }
 

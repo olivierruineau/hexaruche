@@ -18,7 +18,7 @@ Aucune dépendance : JavaScript (modules ES), SVG, `node --test`.
 
 Placer toutes les pièces manquantes ; toute solution qui remplit le plateau est acceptée.
 En Difficile et Expert, il n’en existe qu’une.
-Les pièces du modèle de départ sont fixes.
+Les pièces du modèle de départ sont fixes (rivet au centre de chaque case) ; celles que tu poses sont cerclées de blanc.
 
 Tourner : toucher à nouveau la pièce choisie, boutons ↺ ↻, `R` / `Maj+R`, molette ou clic droit.
 Miroir : `F`. Désélectionner : `Échap`. Plein écran : `P`.
