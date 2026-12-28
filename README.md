@@ -24,7 +24,8 @@ Tourner : toucher à nouveau la pièce choisie, boutons ↺ ↻, `R` / `Maj+R`, 
 Miroir : `F`. Désélectionner : `Échap`. Plein écran : `P`.
 
 L’indice se débloque après un délai de jeu, plus long en difficulté élevée (de 30 s à 3 min).
-Étoiles : 3 sans indice, 2 avec un, 1 au-delà. Les succès et la série de défis du jour sont sous 🏅.
+Étoiles : la plus basse de deux notes. Indices : 3 sans, 2 avec un, 1 au-delà.
+Temps (★★★ / ★★☆) : Débutant 1 / 3 min, Facile 2 / 5, Moyen 3 / 8, Difficile 5 / 12, Expert 10 / 20. Les succès et la série de défis du jour sont sous 🏅.
 
 Progression et classement sont enregistrés dans le navigateur (`localStorage`), sur cet appareil seulement.
 

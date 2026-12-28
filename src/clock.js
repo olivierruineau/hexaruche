@@ -27,7 +27,3 @@ export function hintWait([first, next], elapsed, hints, lastHint) {
   const due = hints ? lastHint + next * 1000 : first * 1000;
   return Math.max(0, due - elapsed);
 }
-
-// Moins d'indices l'emporte, puis le temps.
-export const isBetter = (result, best) =>
-  !best || result.hints < best.hints || (result.hints === best.hints && result.time < best.time);

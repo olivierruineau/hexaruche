@@ -1,38 +1,16 @@
-import { dailyChallenge, dayId } from './daily.js';
-import { DIFFICULTIES } from './levels.js';
-import { DAILY, categoryOf } from './scores.js';
+import { dayId } from './daily.js';
+import { DAILY, categoryOf } from './keys.js';
+import { difficultyOf, starsForLevel } from './stars.js';
 
-export const formatStars = (stars) => '★'.repeat(stars) + '☆'.repeat(3 - stars);
-
-// Trois étoiles sans indice, aucune si les indices ont tout placé.
-export function starsFor(hints, hidden) {
-  if (hints >= hidden) return 0;
-  return Math.max(1, 3 - hints);
-}
-
-const fromDayId = (id) => {
-  const [year, month, day] = id.split('-').map(Number);
-  return new Date(year, month - 1, day);
-};
 // Numéro de jour, insensible aux changements d'heure.
 const dayNumber = (id) => Date.parse(`${id}T00:00:00Z`) / 86400000;
 
-export function difficultyOf(levelKey) {
-  if (levelKey.startsWith(`${DAILY}:`)) return dailyChallenge(fromDayId(levelKey.slice(DAILY.length + 1))).difficulty;
-  return categoryOf(levelKey).split('/')[1];
-}
-
-// null si la difficulté du niveau n'existe plus.
-export function starsForLevel(levelKey, hints) {
-  const info = DIFFICULTIES.find((d) => d.id === difficultyOf(levelKey));
-  return info ? starsFor(hints, info.hidden) : null;
-}
-
 // Résultats réussis ; les niveaux d'anciennes versions sans difficulté connue sont ignorés.
 export function completions(best) {
-  return Object.entries(best).flatMap(([key, { time, hints }]) => {
+  return Object.entries(best).flatMap(([key, result]) => {
+    const { time } = result;
     const difficulty = difficultyOf(key);
-    const stars = starsForLevel(key, hints);
+    const stars = starsForLevel(key, result);
     const board = key.startsWith(`${DAILY}:`) ? null : categoryOf(key).split('/')[0];
     return stars ? [{ key, time, stars, difficulty, board }] : [];
   });

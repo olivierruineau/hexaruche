@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createClock, formatTime, hintWait, isBetter } from '../src/clock.js';
+import { createClock, formatTime, hintWait } from '../src/clock.js';
 
 test('le chronomètre ne compte pas les pauses', () => {
   let time = 1000;
@@ -13,11 +13,9 @@ test('le chronomètre ne compte pas les pauses', () => {
   assert.equal(clock.elapsed(), 2500);
 });
 
-test('format et comparaison des résultats', () => {
+test('format du temps', () => {
   assert.equal(formatTime(65_900), '1:05');
   assert.equal(formatTime(3_600_000), '1:00:00');
-  assert.ok(isBetter({ time: 90, hints: 0 }, { time: 10, hints: 1 }));
-  assert.ok(!isBetter({ time: 20, hints: 0 }, { time: 10, hints: 0 }));
 });
 
 test('le délai d’indice court avant le premier puis entre deux indices', () => {

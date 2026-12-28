@@ -1,6 +1,6 @@
-import { achievements, completions, formatStars, starsFor, starsForLevel, streaks } from './achievements.js';
+import { achievements, completions, streaks } from './achievements.js';
 import { BOARDS, getBoard } from './board.js';
-import { createClock, formatHints, formatTime, hintWait, isBetter } from './clock.js';
+import { createClock, formatHints, formatTime, hintWait } from './clock.js';
 import { DAILY_HINT_DELAY, dailyChallenge, frenchDay, shareText } from './daily.js';
 import { createGame } from './game.js';
 import { centerCell, transform } from './hex.js';
@@ -8,6 +8,7 @@ import { createHistory } from './history.js';
 import { DIFFICULTIES, LEVEL_COUNT, getLevel } from './levels.js';
 import { PIECES } from './pieces.js';
 import { DAILY, DEFAULT_PLAYER, addScore, ranking } from './scores.js';
+import { formatStars, isBetter, starsFor, starsForLevel } from './stars.js';
 import { load, store } from './storage.js';
 
 const RADIUS = 30;
@@ -125,8 +126,12 @@ function renderHint() {
 function renderTimer() {
   renderHint();
   const time = result?.time ?? clock.elapsed();
-  const { unique } = DIFFICULTIES.find((d) => d.id === game.level.difficulty);
-  $('timer').textContent = [`⏱ ${formatTime(time)}`, hints && formatHints(hints), unique && 'solution unique']
+  const info = DIFFICULTIES.find((d) => d.id === game.level.difficulty);
+  // Étoiles encore accessibles, et l'échéance pour les obtenir.
+  const stars = result ? 0 : starsFor({ hints, time }, info);
+  const limit = stars > 1 && info.starTimes[3 - stars];
+  const goal = stars > 0 && `${formatStars(stars)}${limit ? ` avant ${formatTime(limit * 1000)}` : ''}`;
+  $('timer').textContent = [`⏱ ${formatTime(time)}`, hints && formatHints(hints), goal, info.unique && 'solution unique']
     .filter(Boolean).join(' · ');
 }
 
@@ -349,8 +354,8 @@ function checkWin() {
   const key = levelKey();
   const outcome = { time: clock.elapsed(), hints };
   const before = new Set(achievements(best).filter((a) => a.unlocked).map((a) => a.id));
-  const { hidden } = DIFFICULTIES.find((d) => d.id === game.level.difficulty);
-  result = { ...outcome, stars: starsFor(hints, hidden), record: isBetter(outcome, best[key]) };
+  const info = DIFFICULTIES.find((d) => d.id === game.level.difficulty);
+  result = { ...outcome, stars: starsFor(outcome, info), record: isBetter(outcome, best[key], key) };
   if (result.record) best[key] = outcome;
   solved.add(key);
   result.unlocked = achievements(best).filter((a) => a.unlocked && !before.has(a.id)).map((a) => a.name);
@@ -547,7 +552,7 @@ function renderRanking() {
   const category = $('category').value;
   const rows = ranking(scores, category).map((score) => {
     const row = document.createElement('tr');
-    const stars = starsForLevel(score.level, score.hints);
+    const stars = starsForLevel(score.level, score);
     const cells = [score.name, describeLevel(score.level), formatTime(score.time), score.hints,
       stars === null ? '—' : formatStars(stars)];
     for (const text of cells) row.insertCell().textContent = text;
