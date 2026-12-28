@@ -6,6 +6,8 @@ import { seeded } from './random.js';
 // Difficulté croissante au fil de la semaine (dimanche = 0).
 const BY_WEEKDAY = ['expert-unique', 'debutant', 'facile', 'moyen', 'moyen', 'difficile-unique', 'expert-unique'];
 
+export const DAILY_HINT_DELAY = [180, 120];
+
 export function dayId(date) {
   const pad = (n) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;

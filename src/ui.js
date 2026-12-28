@@ -1,7 +1,7 @@
 import { achievements, completions, formatStars, starsFor, streaks } from './achievements.js';
 import { BOARDS, getBoard } from './board.js';
-import { createClock, formatHints, formatTime, isBetter } from './clock.js';
-import { dailyChallenge, frenchDay, shareText } from './daily.js';
+import { createClock, formatHints, formatTime, hintWait, isBetter } from './clock.js';
+import { DAILY_HINT_DELAY, dailyChallenge, frenchDay, shareText } from './daily.js';
 import { createGame } from './game.js';
 import { centerCell, transform } from './hex.js';
 import { createHistory } from './history.js';
@@ -62,7 +62,9 @@ let daily = null; // défi du jour en cours, sinon niveau choisi
 let boardId = getBoard(saved.board) ? saved.board : BOARDS[0].id;
 let board; // forme du plateau affiché
 let clock;
+const HINT_WAITING = 'L’indice se débloque avec le temps de jeu.';
 let hints;
+let lastHint; // temps de jeu au dernier indice
 let result; // bilan affiché après la victoire
 let history;
 let game;
@@ -84,7 +86,7 @@ function keepGame() {
   const elapsed = clock.elapsed();
   // Une position intacte, sans temps ni indice, n'est pas une partie en cours.
   if (game.isComplete() || (game.isPristine() && !elapsed && !hints)) delete games[key];
-  else games[key] = { grid: game.serialize(), elapsed, hints };
+  else games[key] = { grid: game.serialize(), elapsed, hints, lastHint };
   save();
 }
 
@@ -104,7 +106,24 @@ function travel(direction) {
   render();
 }
 
+function hintRemaining() {
+  const delays = daily ? DAILY_HINT_DELAY : DIFFICULTIES.find((d) => d.id === game.level.difficulty).hintDelay;
+  return hintWait(delays, clock.elapsed(), hints, lastHint);
+}
+
+// Le bouton reste cliquable pendant l'attente : un clic lance le décompte.
+function renderHint() {
+  const wait = game.isComplete() ? 0 : hintRemaining();
+  $('hint').textContent = wait ? `Indice ${formatTime(Math.ceil(wait / 1000) * 1000)}` : 'Indice';
+  $('hint').setAttribute('aria-disabled', wait > 0);
+  if (!wait && message === HINT_WAITING) {
+    message = '';
+    $('status').textContent = '';
+  }
+}
+
 function renderTimer() {
+  renderHint();
   const time = result?.time ?? clock.elapsed();
   const { unique } = DIFFICULTIES.find((d) => d.id === game.level.difficulty);
   $('timer').textContent = [`⏱ ${formatTime(time)}`, hints && formatHints(hints), unique && 'solution unique']
@@ -130,6 +149,7 @@ function start() {
   history = createHistory(game.serialize());
   clock = createClock(games[levelKey()]?.elapsed);
   hints = games[levelKey()]?.hints ?? 0;
+  lastHint = games[levelKey()]?.lastHint ?? 0;
   result = null;
   selected = null;
   hovered = null;
@@ -635,8 +655,16 @@ $('redo').addEventListener('click', () => travel('redo'));
 $('hint').addEventListener('click', () => {
   selected = null;
   clock.start();
+  if (hintRemaining()) {
+    message = HINT_WAITING;
+    render();
+    return;
+  }
   const { status } = game.hint();
-  if (status === 'solved') hints++;
+  if (status === 'solved') {
+    hints++;
+    lastHint = clock.elapsed();
+  }
   message = {
     solved: 'Une pièce a été ajoutée.',
     unsolvable: 'Impossible de terminer ainsi : retire une ou plusieurs pièces.',

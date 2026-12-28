@@ -3,14 +3,14 @@ import { seeded } from './random.js';
 import { countSolutions } from './solver.js';
 import { SOLUTIONS } from './solutions.js';
 
-// `hidden` : nombre de pièces à placer par le joueur.
+// `hidden` : pièces à placer ; `hintDelay` : secondes avant le premier indice, puis entre deux.
 export const DIFFICULTIES = [
-  { id: 'debutant', name: 'Débutant', hidden: 3 },
-  { id: 'facile', name: 'Facile', hidden: 4 },
-  { id: 'moyen', name: 'Moyen', hidden: 5 },
+  { id: 'debutant', name: 'Débutant', hidden: 3, hintDelay: [30, 30] },
+  { id: 'facile', name: 'Facile', hidden: 4, hintDelay: [45, 45] },
+  { id: 'moyen', name: 'Moyen', hidden: 5, hintDelay: [60, 60] },
   // Identifiants distincts : la progression des anciens niveaux ne vaut pas pour ceux-ci.
-  { id: 'difficile-unique', name: 'Difficile', hidden: 6, unique: true },
-  { id: 'expert-unique', name: 'Expert', hidden: 8, unique: true },
+  { id: 'difficile-unique', name: 'Difficile', hidden: 6, unique: true, hintDelay: [120, 90] },
+  { id: 'expert-unique', name: 'Expert', hidden: 8, unique: true, hintDelay: [180, 120] },
 ];
 
 export const LEVEL_COUNT = SOLUTIONS.rect.length;

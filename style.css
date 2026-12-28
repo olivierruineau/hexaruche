@@ -31,7 +31,8 @@ button, select {
   padding: 6px 12px;
   cursor: pointer;
 }
-button:disabled { opacity: .35; cursor: default; }
+button:disabled, button[aria-disabled="true"] { opacity: .35; cursor: default; }
+#hint { font-variant-numeric: tabular-nums; }
 
 .stepper { display: flex; align-items: center; gap: 8px; }
 #level-label { min-width: 9ch; text-align: center; }
