@@ -20,7 +20,7 @@ Placer toutes les pièces manquantes ; toute solution qui remplit le plateau est
 En Difficile et Expert, il n’en existe qu’une.
 Les pièces du modèle de départ sont fixes (rivet au centre de chaque case) ; celles que tu poses sont cerclées de blanc.
 
-Tourner : toucher à nouveau la pièce choisie, boutons ↺ ↻, `R` / `Maj+R`, molette ou clic droit.
+Tourner : toucher à nouveau la pièce choisie, boutons ↺ ↻, `R` / `Maj+R`, molette. Clic droit : sens inverse (à gauche).
 Miroir : `F`. Désélectionner : `Échap`. Plein écran : `P`.
 
 L’indice se débloque après un délai de jeu, plus long en difficulté élevée (de 30 s à 3 min).

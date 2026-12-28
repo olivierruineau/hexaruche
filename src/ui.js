@@ -454,7 +454,7 @@ window.addEventListener('gotpointercapture', (event) => event.target.releasePoin
 window.addEventListener('contextmenu', (event) => {
   if (!selected) return;
   event.preventDefault();
-  if (event.pointerType !== 'touch') rotateSelected();
+  if (event.pointerType !== 'touch') rotateSelected(-1);
 });
 
 boardSvg.addEventListener('wheel', (event) => {
