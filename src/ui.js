@@ -1,4 +1,4 @@
-import { achievements, completions, formatStars, starsFor, streaks } from './achievements.js';
+import { achievements, completions, formatStars, starsFor, starsForLevel, streaks } from './achievements.js';
 import { BOARDS, getBoard } from './board.js';
 import { createClock, formatHints, formatTime, hintWait, isBetter } from './clock.js';
 import { DAILY_HINT_DELAY, dailyChallenge, frenchDay, shareText } from './daily.js';
@@ -540,16 +540,19 @@ function showLevels() {
 
 function describeLevel(level) {
   const [prefix, id] = level.split(':');
-  return prefix === DAILY ? frenchDay(id) : `Niveau ${id}`;
+  return prefix === DAILY ? frenchDay(id) : id;
 }
 
 function renderRanking() {
   const category = $('category').value;
   const rows = ranking(scores, category).map((score) => {
     const row = document.createElement('tr');
-    for (const text of [score.name, describeLevel(score.level), formatTime(score.time), score.hints]) {
-      row.insertCell().textContent = text;
-    }
+    const stars = starsForLevel(score.level, score.hints);
+    const cells = [score.name, describeLevel(score.level), formatTime(score.time), score.hints,
+      stars === null ? '—' : formatStars(stars)];
+    for (const text of cells) row.insertCell().textContent = text;
+    row.cells[0].className = 'name';
+    row.cells[4].className = 'stars';
     return row;
   });
   $('ranking-rows').replaceChildren(...rows);

@@ -117,8 +117,11 @@ dialog h2 { margin: 0; font-size: 1.1rem; }
 
 input { font: inherit; color: inherit; background: #2a2d36; border: 1px solid #444957; border-radius: 8px; padding: 6px 10px; }
 #ranking table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-#ranking th, #ranking td { padding: 4px 6px; border-bottom: 1px solid #444957; text-align: left; overflow-wrap: anywhere; }
+#ranking th, #ranking td { padding: 4px 6px; border-bottom: 1px solid #444957; text-align: left; white-space: nowrap; }
+#ranking td.name { white-space: normal; overflow-wrap: anywhere; }
 #ranking-empty { color: #9aa0ad; text-align: center; }
+#ranking td.stars { color: #f5d128; white-space: nowrap; }
+@media (max-width: 600px) { #ranking table { font-size: .85rem; } #ranking th, #ranking td { padding: 4px 3px; } }
 
 body.immersive { display: flex; flex-direction: column; height: 100dvh; overflow: auto; }
 .immersive h1, .immersive .help { display: none; }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { achievements, difficultyOf, starsFor, streaks } from '../src/achievements.js';
+import { achievements, difficultyOf, starsFor, starsForLevel, streaks } from '../src/achievements.js';
 import { dailyChallenge } from '../src/daily.js';
 
 const win = (time = 30000, hints = 0) => ({ time, hints });
@@ -27,4 +27,10 @@ test('succès débloqués selon les résultats, sans compter les parties entièr
   assert.deepEqual(unlocked({ 'debutant:1': win() }), ['premier']);
   assert.deepEqual(unlocked({ 'expert-unique:1': win() }), ['premier', 'eclair', 'expert']);
   assert.deepEqual(unlocked({ 'difficile:1': win() }), []);
+});
+
+test('étoiles d’une ligne du classement, inconnues pour les anciens niveaux', () => {
+  assert.equal(starsForLevel('moyen:1', 1), 2);
+  assert.equal(starsForLevel('anneau/debutant:1', 3), 0);
+  assert.equal(starsForLevel('expert:1', 0), null);
 });

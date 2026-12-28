@@ -22,13 +22,17 @@ export function difficultyOf(levelKey) {
   return categoryOf(levelKey).split('/')[1];
 }
 
+// null si la difficulté du niveau n'existe plus.
+export function starsForLevel(levelKey, hints) {
+  const info = DIFFICULTIES.find((d) => d.id === difficultyOf(levelKey));
+  return info ? starsFor(hints, info.hidden) : null;
+}
+
 // Résultats réussis ; les niveaux d'anciennes versions sans difficulté connue sont ignorés.
 export function completions(best) {
   return Object.entries(best).flatMap(([key, { time, hints }]) => {
     const difficulty = difficultyOf(key);
-    const info = DIFFICULTIES.find((d) => d.id === difficulty);
-    if (!info) return [];
-    const stars = starsFor(hints, info.hidden);
+    const stars = starsForLevel(key, hints);
     const board = key.startsWith(`${DAILY}:`) ? null : categoryOf(key).split('/')[0];
     return stars ? [{ key, time, stars, difficulty, board }] : [];
   });
