@@ -76,7 +76,7 @@ nav button { min-width: 44px; min-height: 44px; }
   header select { font-size: 1rem; }
   #status { margin: 0 0 4px; }
   #timer { margin-top: 4px; }
-  #board { height: calc(100dvh - 380px); min-height: 340px; max-height: none; }
+  #board { height: calc(100dvh - 412px); min-height: 340px; max-height: none; }
   nav { flex-wrap: nowrap; gap: 4px; margin: 6px 0; }
   nav button { min-width: 40px; padding: 4px 6px; font-size: .9rem; }
   #flip span, #reset span { display: none; }
@@ -164,17 +164,26 @@ body.immersive { display: flex; flex-direction: column; height: 100dvh; overflow
   main #tray button { height: 76px; }
 }
 
-/* Grand écran : les commandes et les pièces passent à droite. */
+/* Grand écran : les commandes et les pièces passent à droite, l'ensemble reste centré et compact. */
 @media (min-width: 1000px) and (min-height: 561px) {
-  header, main, .immersive main { max-width: 1500px; }
+  header, main, .immersive main { max-width: 1020px; }
+  header { margin-top: auto; }
   main, .immersive main {
+    flex: none;
+    margin-bottom: auto;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-columns: minmax(0, 1fr) 340px;
     grid-template-rows: auto auto auto auto auto minmax(0, 1fr);
     column-gap: 20px;
   }
   main > * { grid-column: 2; }
-  main #board, .immersive main #board { grid-column: 1; grid-row: 1 / -1; height: 100%; min-height: 0; }
+  main #board, .immersive main #board {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    height: min(580px, calc(100dvh - 116px));
+    min-height: 0;
+    margin-top: 8px;
+  }
   main #timer { grid-row: 1; }
   main #status { grid-row: 2; }
   main #victory { grid-row: 3; }
@@ -182,6 +191,10 @@ body.immersive { display: flex; flex-direction: column; height: 100dvh; overflow
   main #tray { grid-row: 5; grid-template-columns: repeat(4, 1fr); }
   main #tray button { height: 80px; }
   main .help { grid-row: 6; align-self: start; }
+
+  /* En plein écran, le plateau peut être un peu plus grand. */
+  header:is(.immersive header), .immersive main { max-width: 1160px; }
+  .immersive main #board { height: min(700px, calc(100dvh - 90px)); }
 }
 
 @media (min-width: 1000px) and (min-height: 561px) and (max-height: 699px) {
