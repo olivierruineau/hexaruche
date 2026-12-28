@@ -414,13 +414,14 @@ boardSvg.addEventListener('pointerdown', (event) => {
   if (index === null) return;
   const piece = game.owner[index];
   hovered = index;
-  if (selected || piece === null) {
-    startDrag(event, () => tryPlace(index));
-    drawGhost();
-  } else if (pickUp(piece, index)) {
+  // Une case occupée ne peut rien recevoir : y cliquer reprend la pièce, même avec une autre en main.
+  if (piece !== null && pickUp(piece, index)) {
     startDrag(event, () => {});
     commit();
     render();
+  } else {
+    startDrag(event, () => tryPlace(index));
+    drawGhost();
   }
 });
 
