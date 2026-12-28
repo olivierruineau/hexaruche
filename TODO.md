@@ -10,6 +10,7 @@
 - [x] Plein écran et classement local
 - [x] Étoiles, succès et série de défis du jour
 - [x] Délai avant de pouvoir utiliser l’indice
+- [x] Temps pris en compte dans les étoiles
 
 ## Évolutions (par priorité)
 - [x] 1. Annuler / rétablir, partie en cours conservée au rechargement

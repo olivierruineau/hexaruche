@@ -3,14 +3,15 @@ import { seeded } from './random.js';
 import { countSolutions } from './solver.js';
 import { SOLUTIONS } from './solutions.js';
 
-// `hidden` : pièces à placer ; `hintDelay` : secondes avant le premier indice, puis entre deux.
+// `hidden` : pièces à placer ; `hintDelay` : secondes avant le premier indice, puis entre deux ;
+// `starTimes` : secondes sous lesquelles le temps vaut 3 puis 2 étoiles.
 export const DIFFICULTIES = [
-  { id: 'debutant', name: 'Débutant', hidden: 3, hintDelay: [30, 30] },
-  { id: 'facile', name: 'Facile', hidden: 4, hintDelay: [45, 45] },
-  { id: 'moyen', name: 'Moyen', hidden: 5, hintDelay: [60, 60] },
+  { id: 'debutant', name: 'Débutant', hidden: 3, hintDelay: [30, 30], starTimes: [60, 180] },
+  { id: 'facile', name: 'Facile', hidden: 4, hintDelay: [45, 45], starTimes: [120, 300] },
+  { id: 'moyen', name: 'Moyen', hidden: 5, hintDelay: [60, 60], starTimes: [180, 480] },
   // Identifiants distincts : la progression des anciens niveaux ne vaut pas pour ceux-ci.
-  { id: 'difficile-unique', name: 'Difficile', hidden: 6, unique: true, hintDelay: [120, 90] },
-  { id: 'expert-unique', name: 'Expert', hidden: 8, unique: true, hintDelay: [180, 120] },
+  { id: 'difficile-unique', name: 'Difficile', hidden: 6, unique: true, hintDelay: [120, 90], starTimes: [300, 720] },
+  { id: 'expert-unique', name: 'Expert', hidden: 8, unique: true, hintDelay: [180, 120], starTimes: [600, 1200] },
 ];
 
 export const LEVEL_COUNT = SOLUTIONS.rect.length;
