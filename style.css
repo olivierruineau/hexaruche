@@ -149,3 +149,41 @@ body.immersive { display: flex; flex-direction: column; height: 100dvh; overflow
 #achievement-list li { display: flex; flex-direction: column; margin-bottom: 6px; padding: 6px 10px; border: 1px solid #444957; border-radius: 8px; opacity: .55; }
 #achievement-list li.unlocked { border-color: #f5d128; opacity: 1; }
 #achievement-list span { font-size: .85rem; }
+
+/* Ordinateur : le jeu tient dans la fenêtre, le plateau prend la hauteur restante. */
+@media (min-width: 601px) and (min-height: 561px) {
+  body { display: flex; flex-direction: column; height: 100dvh; overflow: auto; }
+  header { width: 100%; }
+  main { flex: 1; display: flex; flex-direction: column; width: 100%; min-height: 0; padding-bottom: 8px; }
+  main #board { flex: 1 0 200px; height: 0; min-height: 200px; max-height: none; }
+  nav { margin: 8px 0; }
+}
+
+@media (min-width: 601px) and (max-width: 999px) and (min-height: 561px) {
+  main #tray { grid-template-columns: repeat(6, 1fr); }
+  main #tray button { height: 76px; }
+}
+
+/* Grand écran : les commandes et les pièces passent à droite. */
+@media (min-width: 1000px) and (min-height: 561px) {
+  header, main, .immersive main { max-width: 1500px; }
+  main, .immersive main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-rows: auto auto auto auto auto minmax(0, 1fr);
+    column-gap: 20px;
+  }
+  main > * { grid-column: 2; }
+  main #board, .immersive main #board { grid-column: 1; grid-row: 1 / -1; height: 100%; min-height: 0; }
+  main #timer { grid-row: 1; }
+  main #status { grid-row: 2; }
+  main #victory { grid-row: 3; }
+  main nav { grid-row: 4; flex-wrap: wrap; }
+  main #tray { grid-row: 5; grid-template-columns: repeat(4, 1fr); }
+  main #tray button { height: 80px; }
+  main .help { grid-row: 6; align-self: start; }
+}
+
+@media (min-width: 1000px) and (min-height: 561px) and (max-height: 699px) {
+  main .help { display: none; }
+}
